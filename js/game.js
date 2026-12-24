@@ -2,7 +2,7 @@
 // AI wiring, camera/particles/audio hooks, hit resolution callbacks and rendering.
 import { VIEW_W, VIEW_H, GROUND_Y, STEP, clamp, choice, rand } from './engine.js';
 import { Camera } from './camera.js';
-import { Combat, STAGE_LEFT, STAGE_RIGHT } from './combat.js';
+import { Combat, BASE_MOVES, SPECIALS, STAGE_LEFT, STAGE_RIGHT } from './combat.js';
 import { Fighter, CHARACTERS, getChar, blankInput } from './fighters.js';
 import { AIController, AI_DIFFICULTY } from './fighterAI.js';
 import { Particles } from './particles.js';
@@ -590,29 +590,102 @@ export class Game {
     }
     if (myIdx === 0 && this.fighters.length === 2) {
       this._netStateTimer += dt;
-      if (this._netStateTimer >= 0.05) {
+      if (this._netStateTimer >= 0.033) {
         this._netStateTimer = 0;
         const pack = (f) => ({
           x: Math.round(f.x * 10) / 10,
           y: Math.round(f.y * 10) / 10,
+          vx: Math.round(f.vx || 0),
+          vy: Math.round(f.vy || 0),
           health: Math.round(f.health * 10) / 10,
+          maxHealth: f.maxHealth,
           meter: Math.round(f.meter * 10) / 10,
           state: f.state,
+          hitAnim: f.hitAnim || 'hit',
           facing: f.facing,
+          grounded: !!f.grounded,
           combo: f.comboHits || 0,
+          comboDamage: f.comboDamage || 0,
           maxCombo: f.maxCombo || 0,
+          flash: f.flash || 0,
+          animTime: Math.round((f.animTime || 0) * 100) / 100,
+          stateTime: Math.round((f.stateTime || 0) * 100) / 100,
           blocking: !!f.blocking,
           crouching: !!f.crouching,
+          attack: f.attack && f.attack.move ? {
+            key: f.attack.move.key,
+            frame: f.attack.frame || 0,
+            special: !!f.attack.move.special,
+          } : null,
         });
+        const projs = (this.projectiles || []).slice(0, 6).map((p) => ({
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          vx: Math.round(p.vx || 0),
+          dir: p.dir === -1 ? -1 : 1,
+          w: p.w || 60,
+          h: p.h || 40,
+          kind: p.kind || 'serpent',
+          aura: (p.owner && p.owner.char && p.owner.char.look && p.owner.char.look.aura) || '#7fe9ff',
+        }));
         net.sendState({
           p1: pack(this.fighters[0]),
           p2: pack(this.fighters[1]),
+          projectiles: projs,
           timer: Math.round(this.timer * 10) / 10,
           round: this.round,
           roundsWon: [this.roundsWon[0], this.roundsWon[1]],
           phase: this.phase,
         });
       }
+    }
+  }
+
+  applyOnlineSnapshot(snap) {
+    if (!snap || !snap.p1 || !snap.p2 || !this.fighters || this.fighters.length < 2) return;
+    if (typeof snap.timer === 'number') this.timer = snap.timer;
+    if (typeof snap.round === 'number') this.round = snap.round;
+    if (Array.isArray(snap.roundsWon) && snap.roundsWon.length === 2) {
+      this.roundsWon[0] = snap.roundsWon[0];
+      this.roundsWon[1] = snap.roundsWon[1];
+    }
+    if (typeof snap.phase === 'string' && snap.phase !== 'vs') this.phase = snap.phase;
+    for (const f of this.fighters) {
+      const s = snap['p' + (f.playerIndex + 1)];
+      if (!s) continue;
+      if (typeof s.x === 'number') f.x = s.x;
+      if (typeof s.y === 'number') f.y = s.y;
+      if (typeof s.vx === 'number') f.vx = s.vx;
+      if (typeof s.vy === 'number') f.vy = s.vy;
+      if (typeof s.health === 'number') f.health = s.health;
+      if (typeof s.maxHealth === 'number' && s.maxHealth > 0) f.maxHealth = s.maxHealth;
+      if (typeof s.meter === 'number') f.meter = s.meter;
+      if (typeof s.state === 'string') f.state = s.state;
+      if (typeof s.hitAnim === 'string') f.hitAnim = s.hitAnim;
+      if (typeof s.facing === 'number') f.facing = s.facing;
+      if (typeof s.grounded === 'boolean') f.grounded = s.grounded;
+      if (typeof s.combo === 'number') f.comboHits = s.combo;
+      if (typeof s.comboDamage === 'number') f.comboDamage = s.comboDamage;
+      if (typeof s.maxCombo === 'number') f.maxCombo = s.maxCombo;
+      if (typeof s.flash === 'number') f.flash = s.flash;
+      if (typeof s.animTime === 'number') f.animTime = s.animTime;
+      if (typeof s.stateTime === 'number') f.stateTime = s.stateTime;
+      if (typeof s.blocking === 'boolean') f.blocking = s.blocking;
+      if (typeof s.crouching === 'boolean') f.crouching = s.crouching;
+      if (s.attack && s.attack.key) {
+        const mv = BASE_MOVES[s.attack.key] || SPECIALS[s.attack.key];
+        if (mv) f.attack = { move: mv, frame: s.attack.frame || 0 };
+      } else {
+        f.attack = null;
+      }
+    }
+    if (Array.isArray(snap.projectiles)) {
+      this.projectiles = snap.projectiles.map((p) => ({
+        x: p.x, y: p.y, vx: p.vx, dir: p.dir, w: p.w, h: p.h, kind: p.kind,
+        owner: { char: { look: { aura: p.aura || '#7fe9ff' } } },
+        life: 1,
+        dead: false,
+      }));
     }
   }
 

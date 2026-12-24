@@ -637,14 +637,19 @@ body.mode-versus .pause-btn { top: 82px; }
   border: 1.5px solid rgba(255, 209, 102, .35); border-radius: 16px;
 }
 .online-lead { color: #cfd6ff; margin: 4px 0 14px; font-size: 15px; line-height: 1.45; }
+.online-status-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.online-server-row { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 14px; }
+.server-input { flex: 1; max-width: 420px; letter-spacing: 0.3px; text-transform: none; font-size: 13px; font-family: var(--mono); }
 .online-status {
-  display: inline-block; margin: 0 0 18px; padding: 5px 14px; border-radius: 999px;
+  display: inline-block; margin: 0; padding: 5px 14px; border-radius: 999px;
   font-family: var(--mono); font-size: 12px; font-weight: 700;
   background: rgba(123, 241, 168, .12); border: 1px solid rgba(123, 241, 168, .45); color: var(--green);
 }
 .online-status[data-status="connected"] { background: rgba(123, 241, 168, .18); border-color: var(--green); color: var(--green); }
-.online-status[data-status="connecting"] { background: rgba(255, 209, 102, .16); border-color: var(--gold); color: var(--gold); }
-.online-status[data-status="error"] { background: rgba(255, 91, 122, .16); border-color: var(--red); color: #ff9aac; }
+.online-status[data-status="connecting"], .online-status[data-status="reconnecting"] { background: rgba(255, 209, 102, .16); border-color: var(--gold); color: var(--gold); }
+.online-status[data-status="offline"], .online-status[data-status="error"] { background: rgba(255, 91, 122, .16); border-color: var(--red); color: #ff9aac; }
+#room-conn-status { margin-bottom: 10px; }
+.fight-btn { background: linear-gradient(180deg, #ff9aa8 0%, #ff3b52 55%, #b51734 100%) !important; border-color: #ffd6dc !important; color: #fff !important; box-shadow: 0 4px 0 #5e0d1d, 0 8px 20px rgba(255, 59, 82, .45) !important; }
 .online-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .online-join { margin-top: 16px; display: flex; gap: 8px; align-items: center; justify-content: center; }
 .online-join.hidden, .hidden { display: none !important; }

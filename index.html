@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="PIXEL KOMBAT 3 — an original 2D pixel-art arcade fighting game with 12 fighters, 8 arenas and 4 modes.">
   <title>PIXEL KOMBAT 3</title>
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="js/vendor/socket.io.min.js?v=6"></script>
 </head>
 <body>
 <div id="viewport">
@@ -407,8 +407,16 @@
         <div class="head-spacer"></div>
       </div>
       <div class="online-body">
-        <p class="online-lead" data-i18n="onlineLead">No login, no account, no server! Create a room to get a code &amp; one-tap share link.</p>
-        <div id="online-status" class="online-status" data-status="ready">No login required · Ready to play</div>
+        <p class="online-lead" data-i18n="onlineLead">Real-time Socket.IO multiplayer — bundled locally (no external CDN). Create a room or join with a code/link.</p>
+        <div class="online-status-row">
+          <div id="online-status" class="online-status" data-status="offline">Checking server…</div>
+          <button class="chip-btn" data-action="online-retry">RETRY</button>
+          <button class="chip-btn" data-action="online-toggle-server">SERVER</button>
+        </div>
+        <div id="online-server-box" class="online-server-row hidden">
+          <input id="online-server-url" class="text-input server-input" type="url" placeholder="https://your-service.onrender.com" autocomplete="off" />
+          <button class="chip-btn share" data-action="online-save-server">SAVE</button>
+        </div>
         <div class="online-actions">
           <button class="primary-btn big" data-action="online-create"><span data-i18n="createRoom">CREATE ROOM</span></button>
           <button class="secondary-btn" data-action="online-join"><span data-i18n="joinRoom">JOIN ROOM</span></button>
@@ -417,7 +425,7 @@
           <input id="online-join-code" class="text-input" placeholder="CODE OR LINK" maxlength="120" autocomplete="off" />
           <button class="primary-btn" data-action="online-join-submit">JOIN</button>
         </div>
-        <p class="online-steps">1. Tap <b>Create Room</b> &nbsp;·&nbsp; 2. Share code or link &nbsp;·&nbsp; 3. Both tap <b>Ready</b> &amp; Fight!</p>
+        <p class="online-steps">1. <b>Create Room</b> &nbsp;·&nbsp; 2. Share code/link &nbsp;·&nbsp; 3. Both tap <b>Ready</b> &nbsp;·&nbsp; 4. Host taps <b>Fight!</b></p>
       </div>
     </section>
 
@@ -429,6 +437,7 @@
         <div class="head-spacer"></div>
       </div>
       <div class="room-body">
+        <div id="room-conn-status" class="online-status" data-status="connecting">Connecting…</div>
         <div id="room-code-line">
           <span>CODE:</span>
           <b id="room-code">------</b>
@@ -450,9 +459,10 @@
             <b id="room-opp-char">—</b>
           </div>
         </div>
-        <div id="room-waiting" class="online-lead">Share this code or link with your friend…</div>
+        <div id="room-waiting" class="online-lead">Share the room code or link with your friend…</div>
         <div id="room-ready-row">
           <button class="primary-btn big" data-action="room-ready">READY</button>
+          <button class="primary-btn big fight-btn hidden" data-action="room-fight" disabled>FIGHT!</button>
         </div>
       </div>
     </section>
@@ -491,6 +501,6 @@
 </div>
 
 <noscript>PIXEL KOMBAT 3 needs JavaScript enabled to run.</noscript>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

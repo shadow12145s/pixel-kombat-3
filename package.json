@@ -1,0 +1,12 @@
+{
+  "name": "pixel-kombat-3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PIXEL KOMBAT 3 — 2D pixel-art arcade fighting game with local bundled Socket.IO client",
+  "scripts": {
+    "bundle:socket": "node -e \"const fs=require('fs');fs.mkdirSync('js/vendor',{recursive:true});fs.copyFileSync('node_modules/socket.io-client/dist/socket.io.min.js','js/vendor/socket.io.min.js');console.log('Bundled js/vendor/socket.io.min.js ('+fs.statSync('js/vendor/socket.io.min.js').size+' bytes)');\""
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}
