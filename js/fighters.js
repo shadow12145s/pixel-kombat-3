@@ -1,4 +1,4 @@
-// Original roster of 8 fighters and the Fighter entity (input handling + state machine).
+// Original roster of 12 fighters and the Fighter entity (input handling + state machine).
 import { GROUND_Y, clamp, FRAME } from './engine.js';
 import { getMoveFor } from './combat.js';
 import { integrateFighter, applyFriction } from './physics.js';
@@ -106,6 +106,58 @@ export const CHARACTERS = [
       skin: '#c9a07a', hair: '#141018', top: '#2b2430', top2: '#6b1f2a', bottom: '#1c1722', leg: '#1c1722',
       belt: '#d9a441', accent: '#d9a441', gold: '#e0b34c', glove: '#3a3140', boot: '#141018', outline: '#0e0b14',
       aura: '#ff3b52', sleeve: true, arm: '#2b2430', mask: '#2a2430', metal: '#5b5f6b', cape: '#7c1626',
+    },
+  },
+  {
+    id: 'zara', name: 'ZARA', title: 'Solar Striker', style: 'muaythai',
+    desc: 'A fierce Muay Thai champion whose blazing knees and roundhouses dominate close and mid range.',
+    special: { id: 'sunburst', name: 'Sunburst Flurry', desc: 'A scorching four-hit spinning kick combo that launches foes across the stage.', cost: 50 },
+    stats: { power: 8, speed: 9, defense: 6, reach: 7 },
+    gameplay: { speed: 274, jumpPower: 915, power: 1.04, defense: 0.96, weight: 0.92, halfWidth: 20, bodyHeight: 140, pushWidth: 44, health: 98, reach: 1.05 },
+    build: { arm: 4.8, leg: 6.4, torso: 15, head: 14.5, hand: 5.8, foot: 8.6 },
+    look: {
+      skin: '#d49464', hair: '#231418', top: '#b82838', top2: '#e85d3c', bottom: '#231a2a', leg: '#231a2a',
+      belt: '#ffd166', accent: '#ffd166', glove: '#b82838', boot: '#2b1b1d', outline: '#170f18',
+      aura: '#ffb703', sleeve: false, arm: '#d49464', headwrap: '#ffd166',
+    },
+  },
+  {
+    id: 'vex', name: 'VEX', title: 'Volt Ronin', style: 'cyber',
+    desc: 'A high-voltage street duelist clad in cyber gear who controls space with blistering shockwaves.',
+    special: { id: 'volt', name: 'Volt Surge', desc: 'Fires a crackling cyan plasma wave that shocks and pushes back opponents.', cost: 50 },
+    stats: { power: 7, speed: 8, defense: 6, reach: 9 },
+    gameplay: { speed: 266, jumpPower: 905, power: 0.98, defense: 0.96, weight: 0.94, halfWidth: 21, bodyHeight: 142, pushWidth: 45, health: 98, reach: 1.08 },
+    build: { arm: 5, leg: 6.4, torso: 16, head: 15, hand: 6, foot: 8.6 },
+    look: {
+      skin: '#e4b898', hair: '#1d2738', top: '#1c2538', top2: '#00c8ff', bottom: '#181e2c', leg: '#181e2c',
+      belt: '#00f0ff', accent: '#00f0ff', glove: '#22324d', boot: '#111622', outline: '#0b0f1c',
+      aura: '#00f0ff', sleeve: true, arm: '#1c2538', scarf: '#00c8ff', metal: '#92a8c8',
+    },
+  },
+  {
+    id: 'boris', name: 'BORIS', title: 'Glacier Guard', style: 'sambo',
+    desc: 'An unstoppable mountain grappler with frost-hardened armor and devastating ground slams.',
+    special: { id: 'glacier', name: 'Glacier Slam', desc: 'An armored ice-charged double strike that shatters the floor and sends rivals flying.', cost: 50 },
+    stats: { power: 9, speed: 5, defense: 10, reach: 6 },
+    gameplay: { speed: 204, jumpPower: 825, power: 1.18, defense: 1.14, weight: 1.4, halfWidth: 26, bodyHeight: 146, pushWidth: 53, health: 112, reach: 0.97 },
+    build: { arm: 7.2, leg: 8.2, torso: 22, head: 16, hand: 8, foot: 9.8, shoulder: 5 },
+    look: {
+      skin: '#ebc7ae', hair: '#c8d6e5', top: '#2b4f78', top2: '#6fa4d9', bottom: '#233040', leg: '#233040',
+      belt: '#d9ecff', accent: '#9ae6ff', glove: '#3d6e9c', boot: '#1e2736', outline: '#0f1624',
+      aura: '#7fe9ff', sleeve: true, arm: '#2b4f78', metal: '#b8d4ec',
+    },
+  },
+  {
+    id: 'lyra', name: 'LYRA', title: 'Mist Phantom', style: 'acrobat',
+    desc: 'An elusive shadow acrobat who drifts like smoke and strikes from blind spots with razor precision.',
+    special: { id: 'phantom', name: 'Mist Blink', desc: 'Phases through the air in violet mist and strikes from behind the opponent.', cost: 50 },
+    stats: { power: 7, speed: 10, defense: 5, reach: 7 },
+    gameplay: { speed: 284, jumpPower: 945, power: 0.92, defense: 0.92, weight: 0.84, halfWidth: 20, bodyHeight: 138, pushWidth: 42, health: 94, reach: 1.04 },
+    build: { arm: 4.5, leg: 6, torso: 14.2, head: 14.5, hand: 5.5, foot: 8.2 },
+    look: {
+      skin: '#eed0be', hair: '#2e1e48', top: '#3f2260', top2: '#9b5de5', bottom: '#221438', leg: '#221438',
+      belt: '#f15bb5', accent: '#f15bb5', glove: '#3f2260', boot: '#1b112c', outline: '#110a1c',
+      aura: '#c77dff', sleeve: false, arm: '#3f2260', mask: '#2b1844', scarf: '#f15bb5',
     },
   },
 ];

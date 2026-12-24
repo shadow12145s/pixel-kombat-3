@@ -12,7 +12,7 @@ export const AI_DIFFICULTY = {
 };
 
 // Preferred spacing and range helpers
-const PREFERRED = { kaito: 100, rina: 118, bruiser: 88, sora: 98, mei: 124, dante: 102, kofi: 108, kurogane: 112 };
+const PREFERRED = { kaito: 100, rina: 118, bruiser: 88, sora: 98, mei: 124, dante: 102, kofi: 108, kurogane: 112, zara: 112, vex: 126, boris: 90, lyra: 102 };
 
 const PLANS = {
   jab:         [{ btn: 'punch', dir: 'neutral' }, { btn: 'punch', dir: 'toward' }, { btn: 'kick', dir: 'toward' }, { btn: 'special', dir: 'toward' }],

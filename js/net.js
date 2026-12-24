@@ -1,55 +1,191 @@
 // PIXEL KOMBAT 3 — online multiplayer client helper.
 // Uses the Socket.IO client global (`io`), which index.html loads from CDN.
 // Exposes window.NetOnline with: create(), join(code), quick(), setReady(v),
-// sendInput(p, input), on(event, cb) and DOM hooks (onMatch, onState, onMatchOver).
-// When the game is booted (window.__pk3), a started online match is mirrored
-// into the local game: the existing versus flow is started with the chosen
-// fighters and every server 'state' snapshot is applied to the local fighters
-// (position, health, state, meter, combo). The server stays authoritative.
+// sendInput(p, input), on(event, cb), setUrl(url), getUrl(), getStatus(),
+// leave(), and DOM hooks (onMatch, onState, onMatchOver, onStatus).
+// Note: This repo contains the static client only; online play requires a
+// separate Socket.IO server implementing create/join/quick/ready/input events.
 (function (global) {
-  const URL = global.NetOnline && global.NetOnline.url ? global.NetOnline.url : ((global.location && global.location.hostname || 'localhost') + ':8081');
-  const S = { socket: null, room: null, code: null, match: null, handlers: {} };
+  const URL_KEY = 'pk3-net-server-v1';
+
+  function normalizeUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || /^wss?:\/\//i.test(s)) return s.replace(/\/+$/, '');
+    const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?(?:\/|$)/i.test(s);
+    const proto = (global.location && global.location.protocol === 'https:' && !isLocal) ? 'https://' : 'http://';
+    return (proto + s).replace(/\/+$/, '');
+  }
+
+  function defaultUrl() {
+    if (global.NetOnline && global.NetOnline.url) return normalizeUrl(global.NetOnline.url);
+    try {
+      const saved = global.localStorage && global.localStorage.getItem(URL_KEY);
+      if (saved) return normalizeUrl(saved);
+    } catch (e) { /* storage unavailable */ }
+    const loc = global.location;
+    if (loc && (loc.hostname === 'localhost' || loc.hostname === '127.0.0.1')) {
+      return 'http://' + loc.hostname + ':8081';
+    }
+    return '';
+  }
+
+  const S = {
+    socket: null,
+    url: defaultUrl(),
+    status: 'offline', // offline | connecting | connected | error
+    code: null,
+    match: null,
+    ready: false,
+    playerIndex: 0,
+    handlers: Object.create(null), // event -> Set(cb)
+  };
+
+  function setStatus(status, message) {
+    S.status = status;
+    const el = global.document && global.document.getElementById('online-status');
+    if (el) {
+      el.textContent = message || status.toUpperCase();
+      el.dataset.status = status;
+    }
+    if (global.NetOnline && global.NetOnline.onStatus) {
+      try { global.NetOnline.onStatus(status, message); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function showToast(msg, dur) {
+    const ui = global.__pk3 && global.__pk3.ui;
+    if (ui && typeof ui.toast === 'function') {
+      ui.toast(msg, dur || 2.8);
+      return;
+    }
+    const d = global.document;
+    if (d && d.getElementById) {
+      const t = d.getElementById('toast');
+      if (t) {
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(S._toastTimer);
+        S._toastTimer = setTimeout(() => t.classList.remove('show'), (dur || 2.8) * 1000);
+      }
+    }
+  }
+
+  function attachSavedHandlers(socket) {
+    for (const evt of Object.keys(S.handlers)) {
+      for (const cb of S.handlers[evt]) socket.on(evt, cb);
+    }
+  }
+
+  function syncRoomUI() {
+    const d = global.document;
+    if (!d) return;
+    const codeEl = d.getElementById('room-code');
+    if (codeEl) codeEl.textContent = S.code || '------';
+    const readyBtn = d.querySelector('[data-action="room-ready"]');
+    if (readyBtn) {
+      readyBtn.classList.toggle('active', !!S.ready);
+      readyBtn.textContent = S.ready ? 'READY ✓' : 'READY';
+    }
+  }
 
   function ensureSocket() {
     if (S.socket) return S.socket;
-    if (typeof global.io === 'undefined') return null;
-    S.socket = global.io(URL, { transports: ['websocket', 'polling'] });
-    S.socket.on('room', (d) => {
+    if (typeof global.io === 'undefined') {
+      setStatus('error', 'Socket.IO client not loaded (offline or CDN blocked)');
+      showToast('Socket.IO client not loaded — check internet connection', 3.2);
+      return null;
+    }
+    if (!S.url) {
+      setStatus('error', 'No multiplayer server configured');
+      showToast('Enter a Socket.IO server URL first', 3.2);
+      return null;
+    }
+    setStatus('connecting', 'Connecting to ' + S.url + '…');
+    const socket = global.io(S.url, {
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: 3,
+      timeout: 8000,
+    });
+    S.socket = socket;
+
+    socket.on('connect', () => {
+      setStatus('connected', 'Connected to ' + S.url);
+    });
+
+    socket.on('connect_error', (err) => {
+      const reason = err && err.message ? err.message : 'unreachable';
+      setStatus('error', 'Server unreachable (' + reason + ')');
+      showToast('Multiplayer server unreachable: ' + S.url, 3.2);
+    });
+
+    socket.on('error', (err) => {
+      const msg = typeof err === 'string' ? err : (err && err.message) || 'Socket error';
+      showToast('Online error: ' + msg, 3.0);
+    });
+
+    socket.on('room', (d) => {
+      if (!d) return;
       if (d.kind === 'created' || d.kind === 'joined') {
-        S.code = d.code;
+        S.code = d.code || null;
+        S.ready = false;
+        S.playerIndex = d.kind === 'created' ? 0 : (typeof d.player === 'number' ? d.player : 1);
         const ui = global.__pk3 && global.__pk3.ui;
-        if (ui && ui.showScreen) ui.showScreen('room');
-        const codeEl = global.document && global.document.getElementById('room-code');
-        if (codeEl) codeEl.textContent = d.code;
+        if (ui && ui.go && ui.currentScreen !== 'room') ui.go('room');
+        else if (ui && ui.showScreen) ui.showScreen('room');
+        syncRoomUI();
+        const waitEl = global.document && global.document.getElementById('room-waiting');
+        if (waitEl) {
+          waitEl.textContent = d.kind === 'created'
+            ? 'Share this code with your opponent…'
+            : 'Joined room! Press READY when set.';
+        }
       } else if (d.kind === 'full') {
-        global.NetOnline._alert('ROOM FULL');
+        showToast('ROOM FULL');
       } else if (d.kind === 'notfound') {
-        global.NetOnline._alert('ROOM NOT FOUND: ' + d.code);
+        showToast('ROOM NOT FOUND: ' + (d.code || ''));
       }
     });
-    S.socket.on('match', (d) => {
+
+    socket.on('match', (d) => {
       S.match = d;
       mirrorMatch(d);
       if (global.NetOnline.onMatch) global.NetOnline.onMatch(d);
     });
-    S.socket.on('state', (snap) => {
+
+    socket.on('state', (snap) => {
       applyOnlineState(snap);
       if (global.NetOnline.onState) global.NetOnline.onState(snap);
     });
-    S.socket.on('matchOver', (d) => {
+
+    socket.on('matchOver', (d) => {
       if (global.NetOnline.onMatchOver) global.NetOnline.onMatchOver(d);
-      global.NetOnline._alert('MATCH OVER — ' + (d && d.winner !== undefined ? d.winner : '?'));
+      showToast('MATCH OVER — ' + (d && d.winner !== undefined ? d.winner : '?'), 3.5);
     });
-    S.socket.on('disconnect', () => { global.NetOnline._alert('DISCONNECTED'); });
-    return S.socket;
+
+    socket.on('disconnect', (reason) => {
+      setStatus('offline', 'Disconnected' + (reason ? ' (' + reason + ')' : ''));
+      showToast('DISCONNECTED');
+    });
+
+    attachSavedHandlers(socket);
+    return socket;
   }
 
-  // Start the existing versus flow with the match's chosen fighters (stage dojo).
+  function safeEmit(event, payload) {
+    const s = ensureSocket();
+    if (!s) return false;
+    if (payload === undefined) s.emit(event);
+    else s.emit(event, payload);
+    return true;
+  }
+
+  // Start the existing versus flow with the match's chosen fighters.
   function mirrorMatch(d) {
     const g = global.__pk3 && global.__pk3.game;
     if (!g || !d || !d.p1 || !d.p2) return;
     try {
-      g.startVersus(d.p1.char, d.p2.char, 'dojo');
+      g.startVersus(d.p1.char, d.p2.char, d.stage || 'dojo');
       if (g.phase === 'vs') g.skipVS();
     } catch (e) { /* offline flow unavailable (tests) */ }
   }
@@ -66,40 +202,100 @@
       if (typeof s.y === 'number') f.y = s.y;
       if (typeof s.health === 'number') f.health = s.health;
       if (typeof s.state === 'string') f.state = s.state;
+      if (typeof s.facing === 'number') f.facing = s.facing;
       if (typeof s.meter === 'number') f.meter = s.meter;
       if (typeof s.combo === 'number') f.comboHits = s.combo;
       if (typeof s.maxCombo === 'number') f.maxCombo = s.maxCombo;
       if (typeof s.blocking === 'boolean') f.blocking = s.blocking;
+      if (typeof s.crouching === 'boolean') f.crouching = s.crouching;
     }
   }
 
   const api = {
+    get url() { return S.url; },
+    set url(v) { api.setUrl(v); },
+    getUrl() { return S.url; },
+    getStatus() { return S.status; },
+    getCode() { return S.code; },
+    getPlayerIndex() { return S.playerIndex; },
+    isReady() { return S.ready; },
+    setUrl(raw) {
+      const next = normalizeUrl(raw);
+      if (next !== S.url) {
+        api._disconnect();
+        S.url = next;
+        try {
+          if (global.localStorage) {
+            if (next) global.localStorage.setItem(URL_KEY, next);
+            else global.localStorage.removeItem(URL_KEY);
+          }
+        } catch (e) { /* storage unavailable */ }
+      }
+      setStatus(next ? 'offline' : 'error', next ? 'Server set: ' + next : 'No server configured');
+      return S.url;
+    },
     create() {
-      const s = ensureSocket();
-      if (!s) { global.NetOnline._alert('Socket.IO client not loaded (check CDN)'); return null; }
-      s.emit('create');
+      if (!safeEmit('create')) return null;
       return S.code || null;
     },
     join(code) {
-      const s = ensureSocket();
-      if (!s) { global.NetOnline._alert('Socket.IO client not loaded (check CDN)'); return null; }
-      s.emit('join', { code });
-      return code;
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) { showToast('Enter a room code first'); return null; }
+      if (!safeEmit('join', { code: clean })) return null;
+      return clean;
     },
     quick() {
-      const s = ensureSocket();
-      if (!s) { global.NetOnline._alert('Socket.IO client not loaded (check CDN)'); return null; }
-      s.emit('quick');
+      if (!safeEmit('quick')) return null;
+      return true;
     },
     setReady(v) {
-      emit('ready', v !== false);
+      S.ready = v !== false;
+      syncRoomUI();
+      return safeEmit('ready', S.ready);
+    },
+    toggleReady() {
+      return api.setReady(!S.ready);
     },
     sendInput(p, input) {
-      emit('input', { p, input });
+      if (!S.socket) return false;
+      S.socket.emit('input', { p: p === undefined ? S.playerIndex : p, input });
+      return true;
     },
-    on(event, cb) { S.handlers[event] = cb; if (S.socket) S.socket.on(event, cb); return () => { delete S.handlers[event]; }; },
-    _alert(msg) { const d = global.document; if (d && d.getElementById) { const t = d.getElementById('toast'); if (t) t.textContent = msg; } },
-    _disconnect() { if (S.socket) { S.socket.disconnect(); S.socket = null; } },
+    on(event, cb) {
+      if (typeof cb !== 'function') return () => {};
+      if (!S.handlers[event]) S.handlers[event] = new Set();
+      S.handlers[event].add(cb);
+      if (S.socket) S.socket.on(event, cb);
+      return () => {
+        if (S.handlers[event]) {
+          S.handlers[event].delete(cb);
+          if (!S.handlers[event].size) delete S.handlers[event];
+        }
+        if (S.socket) S.socket.off(event, cb);
+      };
+    },
+    leave() {
+      if (S.socket && S.code) {
+        try { S.socket.emit('leave', { code: S.code }); } catch (e) { /* ignore */ }
+      }
+      S.code = null;
+      S.match = null;
+      S.ready = false;
+      syncRoomUI();
+    },
+    _alert(msg) { showToast(msg); },
+    _disconnect() {
+      if (S.socket) {
+        try { S.socket.disconnect(); } catch (e) { /* ignore */ }
+        S.socket = null;
+      }
+      S.code = null;
+      S.match = null;
+      S.ready = false;
+      S.status = 'offline';
+      syncRoomUI();
+    },
   };
+
   global.NetOnline = api;
 })(window);

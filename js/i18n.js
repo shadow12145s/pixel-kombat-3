@@ -6,8 +6,8 @@ export const ES = {
   characterSelect: 'SELECCIÓN DE PERSONAJE', settings: 'AJUSTES', howToPlay: 'CÓMO JUGAR', credits: 'CRÉDITOS',
   arcadeRecord: 'RÉCORD ARCADE', clears: 'Victorias', survivalBest: 'Mejor supervivencia', favorite: 'Favorito', finalBoss: 'Jefe final',
   offlineReady: 'SIN CONEXIÓN', menuHint: 'Toca o pulsa ENTER', back: 'VOLVER', selectMode: 'ELIGE MODO',
-  arcadeDesc: 'Sube una escalera de 5 combates y derrota al Jefe Final para desbloquearlo.',
-  arcadeTag: '5 COMBATES · JEFE FINAL',
+  arcadeDesc: 'Sube una escalera de 6 combates y derrota al Jefe Final para desbloquearlo.',
+  arcadeTag: '6 COMBATES · JEFE FINAL',
   versusDesc: 'Duelo local para 2 jugadores. Al mejor de 3 asaltos con teclado o dos mandos táctiles.',
   versusTag: '2 JUGADORES · AL MEJOR DE 3',
   practiceDesc: 'Salud y tiempo infinitos. Configura al muñeco, aprende combos y practica paradas.',
@@ -29,6 +29,9 @@ export const ES = {
   paused: 'PAUSA', resume: 'CONTINUAR', restartFight: 'REINICIAR COMBATE', quitToMenu: 'SALIR AL MENÚ', pauseHint: 'ESC / P — continuar',
   special: 'ESPECIAL', rotateHint: 'Gira el dispositivo a horizontal para la experiencia arcade completa',
   p1Choose: 'ELIGE P1',
+  online: 'MULTIJUGADOR ONLINE', onlineMode: 'MULTIJUGADOR ONLINE',
+  onlineLead: 'Lucha contra un rival real en línea. Crea una sala privada, únete con un código o entra a una partida rápida.',
+  createRoom: 'CREAR SALA', joinRoom: 'UNIRSE A SALA', quickMatch: 'PARTIDA RÁPIDA', privateRoom: 'SALA PRIVADA',
 };
 
 export function t(key, fallback, lang) {
@@ -73,8 +76,8 @@ export const MECHANICS = [
 ];
 
 export const MODES_HELP = [
-  ['Arcade — 5 fights on a rising ladder with the Final Boss KUROGANE waiting at The Pit. Beat him to clear Arcade and unlock him forever.',
-   'Arcade — 5 combates en una escalera ascendente con el Jefe Final KUROGANE esperando en El Foso. Véncelo para completar Arcade y desbloquearlo para siempre.'],
+  ['Arcade — 6 fights on a rising ladder with the Final Boss KUROGANE waiting at The Pit. Beat him to clear Arcade and unlock him forever.',
+   'Arcade — 6 combates en una escalera ascendente con el Jefe Final KUROGANE esperando en El Foso. Véncelo para completar Arcade y desbloquearlo para siempre.'],
   ['Versus — local 2-player duel, first to 2 rounds. On touch screens two compact pads appear (P1 left, P2 right).',
    'Versus — duelo local para 2 jugadores, primero en ganar 2 asaltos. En pantallas táctiles aparecen dos mandos compactos (P1 izquierda, P2 derecha).'],
   ['Practice — endless round with full health and no timer. Cycle the dummy between STAND, BLOCK, CROUCH, JUMP and AI. Press R to reset.',
@@ -85,8 +88,8 @@ export const MODES_HELP = [
 
 export const DIFFICULTY_NOTES = {
   arcade: {
-    en: '<b>ARCADE</b> — Defeat 5 opponents, one after another. Every fight is best of 3 rounds. The fifth opponent is the Final Boss, KUROGANE. Defeating him unlocks him as a playable fighter.',
-    es: '<b>ARCADE</b> — Derrota a 5 rivales, uno tras otro. Cada combate es al mejor de 3 asaltos. El quinto rival es el Jefe Final, KUROGANE. Véncelo para desbloquearlo como luchador jugable.',
+    en: '<b>ARCADE</b> — Defeat 6 opponents, one after another. Every fight is best of 3 rounds. The sixth opponent is the Final Boss, KUROGANE. Defeating him unlocks him as a playable fighter.',
+    es: '<b>ARCADE</b> — Derrota a 6 rivales, uno tras otro. Cada combate es al mejor de 3 asaltos. El sexto rival es el Jefe Final, KUROGANE. Véncelo para desbloquearlo como luchador jugable.',
   },
   versus: {
     en: '<b>VERSUS</b> — Local 2-player battle. Player 1 picks first, then Player 2. First to win 2 rounds takes the match. Keyboard: P1 uses WASD + J K L I, P2 uses Arrows + Numpad 1 2 3 5.',

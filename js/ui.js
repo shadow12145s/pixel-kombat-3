@@ -52,7 +52,7 @@ export class UI {
       const card = tgt.closest('.char-card');
       if (card && card.dataset.char) { this.selectClick(card.dataset.char); return; }
       const actionEl = tgt.closest('[data-action]');
-      if (!actionEl || actionEl.dataset.player) return;
+      if (!actionEl || actionEl.closest('#touch')) return;
       this._action(actionEl.dataset.action, actionEl, e);
     });
     // mode cards
@@ -151,9 +151,27 @@ export class UI {
     fill('howto-modes', MODES_HELP, lang === 'es' ? 1 : 0);
   }
 
+  _syncOnlineUI() {
+    const urlInput = $('online-server-url');
+    if (urlInput && window.NetOnline) urlInput.value = window.NetOnline.getUrl() || '';
+    const statusEl = $('online-status');
+    if (statusEl && window.NetOnline) {
+      const st = window.NetOnline.getStatus();
+      const url = window.NetOnline.getUrl();
+      statusEl.dataset.status = st;
+      statusEl.textContent = st === 'connected'
+        ? 'Connected to ' + url
+        : url ? ('Server: ' + url + ' (' + st + ')') : 'No server configured — enter your Socket.IO server URL above';
+    }
+  }
+
   _showJoinBox() {
     const el = document.getElementById('online-join-box');
-    if (el) el.classList.remove('hidden');
+    if (el) {
+      el.classList.remove('hidden');
+      const inp = document.getElementById('online-join-code');
+      if (inp && inp.focus) { try { inp.focus({ preventScroll: true }); } catch (e) { /* */ } }
+    }
   }
 
   _hideJoinBox() {
@@ -179,6 +197,9 @@ export class UI {
     if (name === 'select') { // refresh preview
       this.previewChar = null;
       this._updateSelectInfo(true);
+    }
+    if (name === 'online') {
+      this._syncOnlineUI();
     }
   }
 
@@ -451,6 +472,16 @@ export class UI {
   // ------------------------------------------------------------------ keyboard nav
   _onKey(e) {
     const code = e.code;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      if (code === 'Enter') {
+        if (e.target.id === 'online-join-code') { e.preventDefault(); this._action('online-join-submit', e.target, e); }
+        else if (e.target.id === 'online-server-url') { e.preventDefault(); this._action('online-save-server', e.target, e); }
+      } else if (code === 'Escape') {
+        e.target.blur();
+      }
+      return;
+    }
     const g = this.game;
     // VS overlay: any key skips
     if (g && g.phase === 'vs') { if (code !== 'Escape') g.skipVS(); return; }
@@ -535,29 +566,45 @@ export class UI {
       case 'menu-practice': this.audio.play('menuSelect'); this.openMode('practice'); break;
       case 'menu-survival': this.audio.play('menuSelect'); this.openMode('survival'); break;
       case 'menu-select': this.audio.play('menuSelect'); this.openSelect('gallery', 'gallery'); break;
-      case 'menu-online': this.audio.play('menuSelect'); this.showScreen('online'); break;
+      case 'menu-online': this.audio.play('menuSelect'); this._hideJoinBox(); this.go('online'); break;
       case 'menu-create-room': this.audio.play('menuSelect'); if (window.NetOnline) window.NetOnline.create(); break;
-      case 'menu-join-room': this.audio.play('menuSelect'); this.showScreen('online'); this._showJoinBox(); break;
+      case 'menu-join-room': this.audio.play('menuSelect'); this.go('online'); this._showJoinBox(); break;
       case 'menu-quick-match': this.audio.play('menuSelect'); if (window.NetOnline) window.NetOnline.quick(); break;
       case 'online-back': this.back(); break;
+      case 'online-save-server': {
+        if (!window.NetOnline) break;
+        const inp = document.getElementById('online-server-url');
+        const saved = window.NetOnline.setUrl(inp ? inp.value : '');
+        this._syncOnlineUI();
+        this.toast(saved ? 'Server saved: ' + saved : 'Server URL cleared', 2.2);
+        this.audio.play('menuSelect');
+        break;
+      }
       case 'online-create': if (window.NetOnline) window.NetOnline.create(); break;
       case 'online-join': this._showJoinBox(); break;
       case 'online-quick': if (window.NetOnline) window.NetOnline.quick(); break;
       case 'online-join-submit': {
-        const el = document.getElementById('online-join-code');
-        const code = el ? el.value.trim().toUpperCase() : '';
-        if (code) { if (window.NetOnline) window.NetOnline.join(code); this._hideJoinBox(); }
+        const inp = document.getElementById('online-join-code');
+        const code = inp ? inp.value.trim().toUpperCase() : '';
+        if (!code) { this.toast('Enter a room code first'); break; }
+        if (window.NetOnline && window.NetOnline.join(code)) this._hideJoinBox();
         break;
       }
-      case 'room-back': this.back(); break;
+      case 'room-copy': {
+        const code = window.NetOnline && window.NetOnline.getCode();
+        if (!code) break;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => this.toast('Copied: ' + code)).catch(() => this.toast('Code: ' + code));
+        } else {
+          this.toast('Room code: ' + code);
+        }
+        break;
+      }
+      case 'room-back': if (window.NetOnline) window.NetOnline.leave(); this.back(); break;
       case 'room-ready': {
         if (!window.NetOnline) break;
-        const tgt = el && el.closest ? el.closest('[data-action="room-ready"]') : (ev && ev.target && ev.target.closest ? ev.target.closest('[data-action="room-ready"]') : null);
-        if (!tgt) break;
-        const i = parseInt(tgt.dataset.player, 10);
-        window.NetOnline._ready = window.NetOnline._ready || {};
-        window.NetOnline._ready[i] = !window.NetOnline._ready[i];
-        window.NetOnline.setReady(!!window.NetOnline._ready[i]);
+        window.NetOnline.toggleReady();
+        this.audio.play('menuSelect');
         break;
       }
       case 'menu-settings': this.audio.play('menuMove'); this.go('settings'); break;

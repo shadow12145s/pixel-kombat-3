@@ -77,6 +77,18 @@ const TRACKS = {
     arpWave: 'square', arpVol: 0.06, arpOct: 12, arpPat: 'x.x.x.x.x.x.x.x.', padWave: 'sawtooth', padVol: 0.05,
     bassWave: 'sawtooth', bassVol: 0.25, bassPat: 'R.R.8.R.5.R.8.5.', kickPat: 'x..x..x.x..x..x.', snarePat: '....x.......x..x', hatPat: 'x.xxx.x.x.xxx.x.', openHat: true, swing: 0.03, bassFilter: 520, leadFilter: 2200, taiko: true,
   },
+  volcano: {
+    bpm: 150, root: 35, scale: 'phrygian', chords: [[0, 7, 12], [1, 8, 13], [3, 10, 15], [0, 6, 12]], chordBars: 1, seed: 909,
+    leadWave: 'sawtooth', leadVol: 0.15, leadOct: 12, leadDensity: 0.68, leadGate: 'x.xx.xxx.x.xx.x.',
+    arpWave: 'square', arpVol: 0.06, arpOct: 12, arpPat: 'x.x.x.x.x.x.x.x.', padWave: 'sawtooth', padVol: 0.055,
+    bassWave: 'sawtooth', bassVol: 0.27, bassPat: 'R.R.R.5.R.8.5.R.', kickPat: 'x..x..x.x..x..x.', snarePat: '....x..x....x...', hatPat: 'x.x.x.x.x.xxx.x.', openHat: true, swing: 0.04, bassFilter: 540, leadFilter: 2300, taiko: true,
+  },
+  glacier: {
+    bpm: 122, root: 44, scale: 'minor', chords: [[0, 3, 7, 12], [-5, 0, 3, 7], [-4, 0, 5, 8], [-2, 2, 7, 10]], chordBars: 2, seed: 1010,
+    leadWave: 'triangle', leadVol: 0.17, leadOct: 12, leadDensity: 0.46, leadGate: 'x..x.x..x..x.x..',
+    arpWave: 'sine', arpVol: 0.095, arpOct: 24, arpPat: 'x.x.x.x.x.x.x.x.', padWave: 'sine', padVol: 0.075,
+    bassWave: 'triangle', bassVol: 0.26, bassPat: 'R...5...R...8...', kickPat: 'x...x...x..x....', snarePat: '....x.......x...', hatPat: 'x.x...x.x.x...x.', openHat: false, swing: 0.09, padFilter: 1400,
+  },
   boss: {
     bpm: 152, root: 37, scale: 'phrygian', chords: [[0, 1, 7, 10], [-2, 3, 7, 12], [0, 3, 7, 10], [1, 5, 8, 13]], chordBars: 1, seed: 707,
     leadWave: 'sawtooth', leadVol: 0.16, leadOct: 12, leadDensity: 0.7, leadGate: 'x.xxx.xxx.xxx.xx',
@@ -94,7 +106,7 @@ const TRACKS = {
 // ------------------------------------------------------------------ SFX synthesis recipes
 const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-const VOICE_PITCH = { kaito: 48, rina: 60, bruiser: 38, sora: 54, mei: 57, dante: 44, kofi: 40, kurogane: 35 };
+const VOICE_PITCH = { kaito: 48, rina: 60, bruiser: 38, sora: 54, mei: 57, dante: 44, kofi: 40, kurogane: 35, zara: 58, vex: 46, boris: 36, lyra: 62 };
 
 export class AudioSystem {
   constructor() {

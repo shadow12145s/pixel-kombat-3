@@ -15,17 +15,18 @@ const ROUND_TIME = 60;
 
 export const ARCADE_LADDER = [
   { char: 'rina', stage: 'dojo' },
-  { char: 'kofi', stage: 'temple' },
-  { char: 'sora', stage: 'neon' },
-  { char: 'mei', stage: 'forest' },
+  { char: 'zara', stage: 'temple' },
+  { char: 'vex', stage: 'neon' },
+  { char: 'boris', stage: 'glacier' },
+  { char: 'lyra', stage: 'volcano' },
   { char: 'kurogane', stage: 'underground', boss: true },
 ];
 
 const ARCADE_AI = {
-  easy: ['easy', 'easy', 'normal', 'normal', 'normal'],
-  normal: ['normal', 'normal', 'normal', 'hard', 'hard'],
-  hard: ['hard', 'hard', 'hard', 'hard', 'expert'],
-  expert: ['expert', 'expert', 'expert', 'expert', 'expert'],
+  easy: ['easy', 'easy', 'easy', 'normal', 'normal', 'normal'],
+  normal: ['normal', 'normal', 'normal', 'hard', 'hard', 'hard'],
+  hard: ['hard', 'hard', 'hard', 'hard', 'hard', 'expert'],
+  expert: ['expert', 'expert', 'expert', 'expert', 'expert', 'expert'],
 };
 
 const DUMMY_MODES = ['stand', 'block', 'crouch', 'jump', 'ai'];
@@ -80,6 +81,8 @@ export class Game {
 
     this.fps = 60;
     this.frame = 0;
+    this.renderScale = 1;
+    this.onQualityChange = null;
 
     this.applySettings();
     this.startAttract(true);
@@ -87,11 +90,17 @@ export class Game {
 
   _newRun() { return { damage: 0, maxCombo: 0, hits: 0, parries: 0, specials: 0, time: 0 }; }
 
+  setRenderScale(scale) {
+    this.renderScale = clamp(Number(scale) || 1, 1, 3);
+    if (this.ctx) this.ctx.imageSmoothingEnabled = false;
+  }
+
   applySettings() {
     const s = this.save.settings;
     this.particles.setQuality(s.quality);
     setAnimCacheLimit(s.quality === 'low' ? 240 : s.quality === 'high' ? 820 : 480);
     this.audio.setVolumes(s.music, s.sfx, !!s.muted);
+    if (typeof this.onQualityChange === 'function') this.onQualityChange();
   }
 
   // ------------------------------------------------------------------ stage
@@ -926,7 +935,9 @@ export class Game {
   // ------------------------------------------------------------------ rendering
   render(alpha, realDt) {
     const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const rs = this.renderScale || 1;
+    ctx.setTransform(rs, 0, 0, rs, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     if (!this.stage) { ctx.fillStyle = '#08070f'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); return; }

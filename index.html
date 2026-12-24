@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="PIXEL KOMBAT 3 — an original 2D pixel-art arcade fighting game with 8 fighters, 6 arenas and 4 modes.">
+  <meta name="description" content="PIXEL KOMBAT 3 — an original 2D pixel-art arcade fighting game with 12 fighters, 8 arenas and 4 modes.">
   <title>PIXEL KOMBAT 3</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.socket.io/4/socket.io.min.js"></script>
@@ -160,9 +160,6 @@
           <button class="mbtn" data-action="menu-practice"><span data-i18n="practice">PRACTICE</span></button>
           <button class="mbtn" data-action="menu-survival"><span data-i18n="survival">SURVIVAL</span></button>
           <button class="mbtn" data-action="menu-online"><span data-i18n="online">ONLINE MULTIPLAYER</span></button>
-          <button class="mbtn" data-action="menu-create-room">CREATE ROOM</button>
-          <button class="mbtn" data-action="menu-join-room">JOIN ROOM</button>
-          <button class="mbtn" data-action="menu-quick-match">QUICK MATCH</button>
           <button class="mbtn" data-action="menu-select"><span data-i18n="characterSelect">CHARACTER SELECT</span></button>
           <div class="menu-row">
             <button class="mbtn small" data-action="menu-settings"><span data-i18n="settings">SETTINGS</span></button>
@@ -195,8 +192,8 @@
         <button class="mode-card" data-mode="arcade">
           <div class="mc-icon">🏆</div>
           <div class="mc-name" data-i18n="arcade">ARCADE</div>
-          <div class="mc-desc" data-i18n="arcadeDesc">Climb a 5-fight ladder, then dethrone the Final Boss to unlock him.</div>
-          <div class="mc-tag" data-i18n="arcadeTag">5 FIGHTS · FINAL BOSS</div>
+          <div class="mc-desc" data-i18n="arcadeDesc">Climb a 6-fight ladder, then dethrone the Final Boss to unlock him.</div>
+          <div class="mc-tag" data-i18n="arcadeTag">6 FIGHTS · FINAL BOSS</div>
         </button>
         <button class="mode-card" data-mode="versus">
           <div class="mc-icon">⚔</div>
@@ -392,9 +389,9 @@
         <p class="credits-lead" data-i18n="creditsLead">An original, community-love letter to 90s arcade fighters. Every fighter, move, arena, sound, song and pixel is generated at runtime from original code — zero external assets, zero third-party art or audio.</p>
         <div class="credits-grid">
           <div class="credit-card"><h4 data-i18n="cDesign">GAME DESIGN &amp; CODE</h4><p>Original engine, combat, AI, UI and procedural pixel renderer built with HTML5 Canvas, ES Modules and Web Audio.</p></div>
-          <div class="credit-card"><h4 data-i18n="cArt">PIXEL ART</h4><p>8 original fighters hand-built as skeletal pose libraries and painted procedurally at runtime.</p></div>
-          <div class="credit-card"><h4 data-i18n="cAudio">MUSIC &amp; SOUND</h4><p>12 original synthesized tracks and 40+ sound effects, generated live by Web Audio oscillators and filters.</p></div>
-          <div class="credit-card"><h4 data-i18n="cRoster">THE ROSTER</h4><p>Kaito · Rina · Bruiser · Sora · Mei · Dante · Kofi · Kurogane</p></div>
+          <div class="credit-card"><h4 data-i18n="cArt">PIXEL ART</h4><p>12 original fighters and 8 arenas built procedurally at runtime with cached pixel layers.</p></div>
+          <div class="credit-card"><h4 data-i18n="cAudio">MUSIC &amp; SOUND</h4><p>14 original synthesized tracks and 40+ sound effects, generated live by Web Audio oscillators and filters.</p></div>
+          <div class="credit-card"><h4 data-i18n="cRoster">THE ROSTER</h4><p>Kaito · Rina · Bruiser · Sora · Mei · Dante · Kofi · Kurogane · Zara · Vex · Boris · Lyra</p></div>
         </div>
         <p class="credits-fine" data-i18n="creditsFine">No copyrighted characters, music, names or likenesses are used. Inspired by the golden age of arcade fighting games. Made for keyboards, touch screens and old Android phones.</p>
         <button class="primary-btn" data-action="credits-back" data-i18n="back">BACK</button>
@@ -410,13 +407,18 @@
       </div>
       <div class="online-body">
         <p class="online-lead" data-i18n="onlineLead">Fight a real opponent online. Create a private room, join with a code, or jump into a quick match.</p>
+        <div class="online-server-row">
+          <input id="online-server-url" class="text-input server-input" type="url" placeholder="https://your-server.example.com" autocomplete="off" />
+          <button class="ghost-btn" data-action="online-save-server">SAVE SERVER</button>
+        </div>
+        <div id="online-status" class="online-status" data-status="offline">Offline — enter a Socket.IO server URL</div>
         <div class="online-actions">
           <button class="primary-btn" data-action="online-create"><span data-i18n="createRoom">CREATE ROOM</span></button>
           <button class="secondary-btn" data-action="online-join"><span data-i18n="joinRoom">JOIN ROOM</span></button>
           <button class="secondary-btn" data-action="online-quick"><span data-i18n="quickMatch">QUICK MATCH</span></button>
         </div>
         <div id="online-join-box" class="online-join hidden">
-          <input id="online-join-code" class="text-input" placeholder="ROOM CODE" maxlength="6" />
+          <input id="online-join-code" class="text-input" placeholder="ROOM CODE" maxlength="6" autocomplete="off" />
           <button class="primary-btn" data-action="online-join-submit">JOIN</button>
         </div>
       </div>
@@ -430,11 +432,10 @@
         <div class="head-spacer"></div>
       </div>
       <div class="room-body">
-        <div id="room-code-line">ROOM CODE: <b id="room-code">------</b></div>
+        <div id="room-code-line">ROOM CODE: <b id="room-code">------</b> <button class="chip-btn" data-action="room-copy">COPY</button></div>
         <div id="room-waiting" class="online-lead">Waiting for opponent…</div>
         <div id="room-ready-row">
-          <button class="primary-btn" data-action="room-ready" data-player="0">READY</button>
-          <button class="primary-btn" data-action="room-ready" data-player="1">READY</button>
+          <button class="primary-btn" data-action="room-ready">READY</button>
         </div>
       </div>
     </section>

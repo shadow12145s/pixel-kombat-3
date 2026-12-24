@@ -100,6 +100,10 @@ function drawClothBack(ctx, char, pose, sx, sy, hc, hw, hh, t) {
     case 'dante':
       ribbon(ctx, sx - 5, sy + 7, -0.7, 0.7, 13, 2.2, L.accent, 2.2, phase, O);
       break;
+    case 'zara':
+      ribbon(ctx, hc.x - hw / 2, hc.y - 4, -0.65, 0.72, 24, 5, L.hair, 2.8, phase, O);
+      ribbon(ctx, hc.x - hw / 2, hc.y - 2, -0.95, 0.35, 16, 2.4, L.accent, 2.4, phase + 0.6, O);
+      break;
     default: break;
   }
 }
@@ -271,6 +275,49 @@ function drawHead(ctx, char, hc, hw, hh, t) {
     R(ctx, x - half - 1, y + hh2 - 3, 4, 4.5, L.metal);
     R(ctx, x + half - 3.5, y + hh2 - 3, 4, 4.5, L.metal);
     R(ctx, x - half, y + 4.2, hw, 1.4, G);
+  } else if (id === 'zara') {
+    // spiky bangs + golden Muay Thai mongkol headband
+    R(ctx, x - half - 1, y - hh2 - 2.5, hw + 1.5, 6.5, L.hair);
+    R(ctx, x - half - 2.5, y - hh2, 4.5, hh - 5, L.hair);
+    R(ctx, x + half - 5, y - hh2 + 0.5, 4.5, 5, L.hair);
+    R(ctx, x - half - 1.5, y - hh2 + 3.8, hw + 3, 3.2, O);
+    R(ctx, x - half - 0.5, y - hh2 + 4.3, hw + 1, 2.2, L.headwrap || L.accent);
+    R(ctx, x + 0.5, y, 2.8, 2.4, O); R(ctx, x + 4.3, y, 2.8, 2.4, O);
+    R(ctx, x + 1.2, y + 0.6, 1.2, 1.2, L.accent); R(ctx, x + 5, y + 0.6, 1.2, 1.2, L.accent);
+    R(ctx, x - 0.5, y - 2.5, 3.5, 1.2, L.hair); R(ctx, x + 3.8, y - 2.5, 3.5, 1.2, L.hair);
+    R(ctx, x + 2.5, y + 5, 4, 1.3, '#8a2b3a');
+  } else if (id === 'vex') {
+    // swept cyber hair + glowing neon visor
+    R(ctx, x - half - 2, y - hh2 - 3, hw + 3, 7.5, L.hair);
+    R(ctx, x - half - 1, y - hh2 - 5, 5, 4, L.hair);
+    R(ctx, x + 1, y - hh2 - 4.5, 6, 4.5, L.hair);
+    R(ctx, x - 1, y - hh2 - 2.5, 5, 2, shade(L.metal, 0.25));
+    // glowing visor bar across eyes
+    R(ctx, x - 1, y - 1.2, half + 2.2, 4, O);
+    R(ctx, x - 0.2, y - 0.4, half + 0.8, 2.4, L.aura);
+    R(ctx, x + 1.5, y, 3, 1, '#e8fbff');
+    R(ctx, x + 2.5, y + 5, 4, 1.2, '#4a2b2b');
+  } else if (id === 'boris') {
+    // frosted fur cap/brow + thick white-grey beard
+    R(ctx, x - half - 2, y - hh2 - 3.5, hw + 4, 7.5, O);
+    R(ctx, x - half - 1, y - hh2 - 2.5, hw + 2, 5.5, L.hair);
+    R(ctx, x - half, y - hh2 - 1.5, hw, 2, '#f0f7ff');
+    R(ctx, x - half + 1.5, y + 1.5, hw - 2, hh2 + 0.5, L.hair);
+    R(ctx, x + 1.5, y + 3, 5, 2.6, shade(L.skin, -0.1));
+    R(ctx, x + 2.5, y + 4.8, 4, 1.2, '#5a3a35');
+    R(ctx, x - 0.5, y - 2.5, 4.2, 1.8, L.hair); R(ctx, x + 4.2, y - 2.5, 4, 1.8, L.hair);
+    R(ctx, x + 0.8, y, 2.8, 2, O); R(ctx, x + 5.2, y, 2.6, 2, O);
+    R(ctx, x + 5.7, y + 0.4, 1, 1, L.aura);
+  } else if (id === 'lyra') {
+    // hooded violet acrobat + half mask + bright eyes
+    R(ctx, x - half - 3, y - hh2 - 3, hw + 4.5, 8, L.top);
+    R(ctx, x - half - 3.5, y - hh2 - 1, 5.5, hh - 2, L.top);
+    R(ctx, x + half - 4.5, y - hh2 - 1, 5, 6, L.hair);
+    R(ctx, x - half - 1, y - hh2 + 3.5, hw + 1, 1.5, L.accent);
+    R(ctx, x + 0.2, y + 0.2, 3, 2.4, O); R(ctx, x + 4.5, y + 0.2, 3, 2.4, O);
+    R(ctx, x + 1, y + 0.8, 1.3, 1.3, L.accent); R(ctx, x + 5.3, y + 0.8, 1.3, 1.3, L.accent);
+    R(ctx, x - half, y + 3.4, hw, hh2 - 3, L.mask);
+    R(ctx, x - half + 1, y + 4.2, hw - 2, 1.3, shade(L.accent, -0.1));
   }
 }
 
@@ -284,6 +331,19 @@ function drawExtras(ctx, char, pose, sx, sy, hip, B) {
     R(ctx, px, py, 8, 6, L.metal);
     R(ctx, px + 1, py + 1, 4, 1.5, shade(L.metal, 0.35));
     R(ctx, px, py + 4.5, 8, 1.5, L.accent);
+  }
+  if (id === 'boris') {
+    // frosted fur shoulder mantle
+    R(ctx, sx - 8, sy - 3, 18, 9, O);
+    R(ctx, sx - 7, sy - 2, 16, 7, L.hair);
+    R(ctx, sx - 6, sy - 2, 14, 2.5, '#f2f9ff');
+    R(ctx, sx - 6, sy + 3.5, 14, 1.5, L.accent);
+  }
+  if (id === 'vex') {
+    // neon cyber shoulder node
+    R(ctx, sx - 5, sy - 2, 11, 7, O);
+    R(ctx, sx - 4, sy - 1, 9, 5, L.metal);
+    R(ctx, sx - 2, sy + 1, 6, 1.8, L.aura);
   }
   if (id === 'kurogane') {
     const G = L.gold || L.accent;

@@ -37,6 +37,10 @@ export class Controls {
     this._onBlur = this._onBlur.bind(this);
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
+    this._onDpadDown = this._onDpadDown.bind(this);
+    this._onDpadMove = this._onDpadMove.bind(this);
+    this._onDpadUp = this._onDpadUp.bind(this);
+    this.dpadPointers = new Map();
     if (typeof window !== 'undefined') {
       window.addEventListener('keydown', this._onKeyDown, { passive: false });
       window.addEventListener('keyup', this._onKeyUp);
@@ -56,13 +60,82 @@ export class Controls {
   bindTouch(root) {
     this.touchRoot = root;
     if (!root) return;
-    root.querySelectorAll('[data-action][data-player]').forEach((btn) => {
+    // Unified sliding touch D-pad for smooth diagonals (crouch-block, down+forward, etc.)
+    root.querySelectorAll('.dpad').forEach((pad) => {
+      pad.style.pointerEvents = 'auto';
+      pad.addEventListener('pointerdown', this._onDpadDown, { passive: false });
+      pad.addEventListener('pointermove', this._onDpadMove, { passive: false });
+      pad.addEventListener('pointerup', this._onDpadUp, { passive: false });
+      pad.addEventListener('pointercancel', this._onDpadUp, { passive: false });
+      pad.addEventListener('lostpointercapture', this._onDpadUp, { passive: false });
+      pad.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+    // Action buttons (punch/kick/block/special)
+    root.querySelectorAll('.tacts [data-action][data-player]').forEach((btn) => {
       btn.addEventListener('pointerdown', this._onPointerDown, { passive: false });
       btn.addEventListener('pointerup', this._onPointerUp, { passive: false });
       btn.addEventListener('pointercancel', this._onPointerUp, { passive: false });
       btn.addEventListener('lostpointercapture', this._onPointerUp, { passive: false });
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     });
+  }
+
+  _updateDpadFromPoint(pad, player, clientX, clientY) {
+    const rect = pad.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dx = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+    const dy = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+    const next = {
+      left: dx < -0.26,
+      right: dx > 0.26,
+      up: dy < -0.28,
+      down: dy > 0.28,
+    };
+    for (const dir of ['left', 'right', 'up', 'down']) {
+      const was = this.virtual[player][dir];
+      const now = next[dir];
+      this.virtual[player][dir] = now;
+      if (now && !was) this.pending[player][dir] = true;
+      const btn = pad.querySelector('.tbtn.dir.' + dir);
+      if (btn) btn.classList.toggle('active', now);
+    }
+  }
+
+  _clearDpad(pad, player) {
+    for (const dir of ['left', 'right', 'up', 'down']) {
+      this.virtual[player][dir] = false;
+      const btn = pad.querySelector('.tbtn.dir.' + dir);
+      if (btn) btn.classList.remove('active');
+    }
+  }
+
+  _onDpadDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    if (e.pointerType === 'touch') this._markTouch();
+    const pad = e.currentTarget;
+    const owner = pad.closest('[data-pad]');
+    const player = owner && owner.dataset.pad === '2' ? 1 : 0;
+    this.dpadPointers.set(e.pointerId, { pad, player });
+    try { pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    this._updateDpadFromPoint(pad, player, e.clientX, e.clientY);
+  }
+
+  _onDpadMove(e) {
+    const info = this.dpadPointers.get(e.pointerId);
+    if (!info) return;
+    e.preventDefault();
+    this._updateDpadFromPoint(info.pad, info.player, e.clientX, e.clientY);
+  }
+
+  _onDpadUp(e) {
+    const info = this.dpadPointers.get(e.pointerId);
+    if (!info) return;
+    e.preventDefault?.();
+    this.dpadPointers.delete(e.pointerId);
+    let still = false;
+    for (const p of this.dpadPointers.values()) if (p.player === info.player) still = true;
+    if (!still) this._clearDpad(info.pad, info.player);
   }
 
   _onPointerDown(e) {
@@ -97,6 +170,8 @@ export class Controls {
     this.virtual = [emptyFlags(), emptyFlags()];
     this.pointers.forEach((info) => info.el.classList.remove('active'));
     this.pointers.clear();
+    this.dpadPointers.forEach((info) => this._clearDpad(info.pad, info.player));
+    this.dpadPointers.clear();
   }
 
   reset() {
@@ -105,6 +180,8 @@ export class Controls {
     this.pending = [emptyFlags(), emptyFlags()];
     this.pointers.forEach((info) => info.el.classList.remove('active'));
     this.pointers.clear();
+    this.dpadPointers.forEach((info) => this._clearDpad(info.pad, info.player));
+    this.dpadPointers.clear();
   }
 
   setMode(mode) { this.mode = mode === 'versus' ? 'versus' : 'single'; this.reset(); }

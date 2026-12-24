@@ -178,6 +178,55 @@ export const SPECIALS = {
       blockstun: 14, knockback: { x: 380, y: 330 }, chip: 2, hitstop: 8, hitAnim: 'hitHeavy', knockdown: true, sfx: 'specialSlash',
     },
   },
+  sunburst: {
+    key: 'sunburst', name: 'Sunburst Flurry', anim: 'sp_storm', type: 'special', special: 'sunburst', cost: 50,
+    startup: 7, active: 28, recovery: 21, hitbox: { x: 16, y: 158, w: 92, h: 106 }, level: 'mid',
+    hitInterval: 7, cancelable: false, hitstop: 4, hitstopBlock: 3, meterGain: 0, meterGainBlock: 0,
+    advance: 136, knockdown: true, hitAnim: 'hitHeavy', chip: 1.6, sfx: 'specialKick', voice: 'special', fx: 'storm',
+    multi: [
+      { damage: 4, hitstun: 22, blockstun: 10, knockback: { x: 32, y: 0 }, hitstop: 4 },
+      { damage: 5, hitstun: 22, blockstun: 10, knockback: { x: 35, y: 0 }, hitstop: 4 },
+      { damage: 5, hitstun: 24, blockstun: 11, knockback: { x: 42, y: 0 }, hitstop: 5 },
+      { damage: 9, hitstun: 34, blockstun: 16, knockback: { x: 430, y: 460 }, hitstop: 10, knockdown: true },
+    ],
+  },
+  volt: {
+    key: 'volt', name: 'Volt Surge', anim: 'sp_thunder', type: 'special', special: 'volt', cost: 50,
+    startup: 12, active: 4, recovery: 23, damage: 15, hitstun: 31, blockstun: 16, knockback: { x: 380, y: 0 },
+    hitbox: { x: 18, y: 140, w: 74, h: 72 }, level: 'mid', cancelable: false, hitstop: 9, hitstopBlock: 5,
+    meterGain: 0, meterGainBlock: 0, knockdown: true, hitAnim: 'hitHeavy', chip: 2, sfx: 'specialZap', voice: 'special', fx: 'thunder',
+    projectile: {
+      kind: 'thunder', advance: 58, height: 108, vx: 820, w: 128, h: 72, life: 1.15, damage: 14, hitstun: 30,
+      blockstun: 18, knockback: { x: 370, y: 0 }, chip: 2, hitstop: 8, hitAnim: 'hitHeavy', knockdown: true, sfx: 'zap',
+    },
+  },
+  glacier: {
+    key: 'glacier', name: 'Glacier Slam', anim: 'sp_breaker', type: 'special', special: 'glacier', cost: 50,
+    startup: 17, active: 6, recovery: 29, damage: 22, hitstun: 35, blockstun: 20, knockback: { x: 360, y: 510 },
+    hitbox: { x: -12, y: 132, w: 140, h: 142 }, level: 'mid', cancelable: false, hitstop: 13, hitstopBlock: 7,
+    meterGain: 0, meterGainBlock: 0, advance: 44, invulnStartup: 19, armor: true, knockdown: true, hitAnim: 'hitHeavy',
+    chip: 3, sfx: 'specialHeavy', voice: 'special', fx: 'quake', groundShake: true,
+  },
+  phantom: {
+    key: 'phantom', name: 'Mist Blink', anim: 'sp_shadow', type: 'special', special: 'phantom', cost: 50,
+    startup: 10, active: 5, recovery: 19, damage: 18, hitstun: 33, blockstun: 16, knockback: { x: 390, y: 440 },
+    hitbox: { x: 14, y: 158, w: 92, h: 96 }, level: 'mid', cancelable: false, hitstop: 10, hitstopBlock: 5,
+    meterGain: 0, meterGainBlock: 0, invulnStartup: 11, knockdown: true, hitAnim: 'hitHeavy',
+    chip: 2, sfx: 'specialSlash', voice: 'special', fx: 'shadow', teleport: true,
+    onStart(f, opp) {
+      if (!opp) return;
+      const oldX = f.x;
+      if (Math.abs(opp.x - f.x) <= 400) {
+        const side = opp.x >= f.x ? 1 : -1;
+        f.x = clamp(opp.x + side * 62, 110, 1490);
+        if (f.x === 110 || f.x === 1490) f.x = clamp(opp.x - side * 62, 110, 1490);
+        f.facing = opp.x >= f.x ? 1 : -1;
+      } else {
+        f.x = clamp(f.x + f.facing * 130, 110, 1490);
+      }
+      f.emit('teleport', { fromX: oldX, toX: f.x, facing: f.facing });
+    },
+  },
 };
 
 // Decide which move a fighter wants from its held directions and the pressed button type.

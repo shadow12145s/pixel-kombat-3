@@ -1,5 +1,5 @@
 // PIXEL KOMBAT 3 — bootstrap: persistence, audio, controls, UI, game and the fixed-step engine loop.
-import { Engine, VIEW_W, VIEW_H } from './engine.js';
+import { Engine, VIEW_W, VIEW_H, clamp } from './engine.js';
 import { SaveSystem } from './save.js';
 import { AudioSystem } from './audio.js';
 import { Controls } from './controls.js';
@@ -7,14 +7,33 @@ import { UI } from './ui.js';
 import { Game } from './game.js';
 import './net.js';
 
-function fitStage() {
+function fitStage(game, save) {
   const wrap = document.getElementById('stage-wrap');
+  const canvas = document.getElementById('game');
   if (!wrap) return;
-  const vw = window.innerWidth || VIEW_W;
-  const vh = window.innerHeight || VIEW_H;
+  const vv = window.visualViewport;
+  const vw = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth || VIEW_W;
+  const vh = (vv && vv.height) || document.documentElement.clientHeight || window.innerHeight || VIEW_H;
   // The whole 960x540 arcade surface (canvas + DOM UI + touch pads) scales as one unit.
-  const scale = Math.min(vw / VIEW_W, vh / VIEW_H);
-  wrap.style.setProperty('--scale', String(Math.max(0.2, scale)));
+  const scale = Math.max(0.2, Math.min(vw / VIEW_W, vh / VIEW_H));
+  wrap.style.setProperty('--scale', String(scale));
+
+  // Scale canvas backing store for sharp rendering on high-DPI / large screens.
+  if (canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const quality = save && save.settings ? save.settings.quality : 'medium';
+    const maxScale = quality === 'low' ? 1 : quality === 'high' ? 2.5 : 2;
+    const renderScale = clamp(Math.round(Math.min(maxScale, Math.max(1, scale * dpr)) * 20) / 20, 1, maxScale);
+    const targetW = Math.round(VIEW_W * renderScale);
+    const targetH = Math.round(VIEW_H * renderScale);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.imageSmoothingEnabled = false;
+    }
+    if (game) game.setRenderScale(renderScale);
+  }
 }
 
 function boot() {
@@ -45,12 +64,15 @@ function boot() {
   window.addEventListener('touchstart', unlock, { capture: true, passive: true });
   window.addEventListener('keydown', unlock, { capture: true, passive: true });
 
-  // Viewport fitting (landscape 960x540 design scaled to fit any screen).
-  fitStage();
-  window.addEventListener('resize', fitStage);
-  window.addEventListener('orientationchange', () => setTimeout(fitStage, 120));
-  document.addEventListener('fullscreenchange', () => setTimeout(fitStage, 80));
-  document.addEventListener('webkitfullscreenchange', () => setTimeout(fitStage, 80));
+  // Viewport fitting (landscape 960x540 design scaled cleanly to any screen + DPR).
+  const onResize = () => fitStage(game, save);
+  game.onQualityChange = onResize;
+  onResize();
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+  document.addEventListener('fullscreenchange', () => setTimeout(onResize, 80));
+  document.addEventListener('webkitfullscreenchange', () => setTimeout(onResize, 80));
 
   let engine = null;
   engine = new Engine(

@@ -1,4 +1,4 @@
-// Six original pixel-art arenas with cached parallax layers, animated ambience, lighting and floors.
+// Eight original pixel-art arenas with cached parallax layers, cached floors, animated ambience and lighting.
 import { VIEW_W, VIEW_H, GROUND_Y, makeCanvas, seeded, clamp, lerp } from './engine.js';
 
 const LW = 1120, LH = 540, CX = 560;
@@ -10,6 +10,8 @@ export const STAGES = [
   { id: 'rooftop', name: 'SKYLINE ROOFTOP', sub: 'Above the Clouds', music: 'rooftop', ambient: 'wind', ground: 'roof', floor: '#4a4f68', floorDark: '#2c3048', floorLight: '#6b7190', dust: '#ffe1b0', seed: 404 },
   { id: 'forest', name: 'MOONLIT GROVE', sub: 'The Sacred Forest', music: 'forest', ambient: 'fireflies', ground: 'forest', floor: '#263c32', floorDark: '#13251f', floorLight: '#3b5c46', dust: '#c9ffd9', seed: 505 },
   { id: 'underground', name: 'THE PIT', sub: 'Underground Fight Club', music: 'underground', ambient: 'dust', ground: 'concrete', floor: '#3a3740', floorDark: '#211f28', floorLight: '#56525e', dust: '#ffb066', seed: 606 },
+  { id: 'volcano', name: 'CRIMSON VOLCANO', sub: 'Caldera of Fire', music: 'volcano', ambient: 'embers', ground: 'volcano', floor: '#2b2024', floorDark: '#171014', floorLight: '#5a3228', dust: '#ff8a3d', seed: 707 },
+  { id: 'glacier', name: 'FROST CITADEL', sub: 'Frozen Mountain Peak', music: 'glacier', ambient: 'snow', ground: 'ice', floor: '#3f627e', floorDark: '#213a52', floorLight: '#8ecae6', dust: '#dff6ff', seed: 808 },
 ];
 
 export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
@@ -466,7 +468,115 @@ function buildUnderground() {
   return { layers };
 }
 
-const BUILDERS = { dojo: buildDojo, neon: buildNeon, temple: buildTemple, rooftop: buildRooftop, forest: buildForest, underground: buildUnderground };
+// ============================================================ VOLCANO
+function buildVolcano() {
+  const layers = [];
+  layers.push({ factor: 0.02, img: layer((c) => {
+    const rng = seeded(71);
+    grad(c, 0, 0, LW, LH, [[0, '#120814'], [0.28, '#38101c'], [0.58, '#8a231c'], [0.84, '#d95b26'], [1, '#ffb347']]);
+    glow(c, 580, 390, 260, '#ff8a3d', 0.42);
+    for (let i = 0; i < 12; i++) {
+      const x = rng() * LW, y = 70 + rng() * 190, w = 90 + rng() * 180;
+      R(c, x, y, w, 10, 'rgba(30,12,18,0.45)');
+      R(c, x + 22, y + 6, w * 0.65, 4, 'rgba(255,140,60,0.2)');
+    }
+  }) });
+  layers.push({ factor: 0.1, img: layer((c) => {
+    const rng = seeded(72);
+    c.fillStyle = '#2a0e16';
+    c.beginPath(); c.moveTo(-20, 540);
+    for (let x = -20; x <= LW + 40; x += 65) {
+      const peak = x > 360 && x < 760 ? 150 : 280;
+      c.lineTo(x, peak + rng() * 90);
+    }
+    c.lineTo(LW + 40, 540); c.closePath(); c.fill();
+    c.fillStyle = '#ff6d24';
+    c.beginPath(); c.moveTo(490, 240); c.lineTo(620, 240); c.lineTo(575, 470); c.lineTo(525, 470); c.closePath(); c.fill();
+    glow(c, 555, 250, 140, '#ff9a3d', 0.45);
+    c.fillStyle = '#ffe066';
+    c.fillRect(542, 242, 24, 220);
+  }) });
+  layers.push({ factor: 0.28, img: layer((c) => {
+    const rng = seeded(73);
+    c.fillStyle = '#1b0d14';
+    c.beginPath(); c.moveTo(0, 540);
+    for (let x = 0; x <= LW; x += 50) c.lineTo(x, 380 + rng() * 54);
+    c.lineTo(LW, 540); c.closePath(); c.fill();
+    for (const px of [150, 340, 780, 960]) {
+      const h = 150 + rng() * 110;
+      R(c, px, 460 - h, 42, h, '#221319');
+      R(c, px + 4, 460 - h, 8, h, '#402226');
+      R(c, px + 28, 460 - h + 24, 4, h - 24, '#ff6d24');
+      glow(c, px + 30, 460 - h + 60, 40, '#ff7a2f', 0.25);
+    }
+    grad(c, 0, 434, LW, 30, [[0, '#ff4d1a'], [0.5, '#ffb703'], [1, '#b82818']]);
+  }) });
+  layers.push({ factor: 0.46, img: layer((c) => {
+    R(c, 0, 340, 62, 200, '#12080d');
+    R(c, LW - 68, 326, 68, 214, '#12080d');
+    R(c, 60, 408, 42, 132, '#1f1014');
+    R(c, LW - 110, 402, 46, 138, '#1f1014');
+  }) });
+  return { layers };
+}
+
+// ============================================================ GLACIER
+function buildGlacier() {
+  const layers = [];
+  layers.push({ factor: 0.02, img: layer((c) => {
+    const rng = seeded(81);
+    grad(c, 0, 0, LW, LH, [[0, '#071326'], [0.32, '#0f2847'], [0.65, '#1d4d73'], [1, '#68a6c8']]);
+    for (let i = 0; i < 65; i++) R(c, rng() * LW, rng() * 190, 2, 2, `rgba(235,250,255,${0.3 + rng() * 0.65})`);
+    glow(c, 780, 120, 110, '#c2f0ff', 0.4);
+    pxCircle(c, 780, 120, 40, '#eefaff');
+    for (let k = 0; k < 3; k++) {
+      c.save();
+      c.globalAlpha = 0.22;
+      c.fillStyle = ['#48f5c7', '#4fd1ff', '#9f86ff'][k];
+      for (let x = 0; x < LW; x += 18) {
+        const y = 100 + k * 24 + Math.sin(x * 0.008 + k * 1.6) * 28;
+        c.fillRect(x, y, 18, 42 + Math.sin(x * 0.02 + k) * 14);
+      }
+      c.restore();
+    }
+  }) });
+  layers.push({ factor: 0.1, img: layer((c) => {
+    const rng = seeded(82);
+    for (let k = 0; k < 2; k++) {
+      c.fillStyle = k === 0 ? '#274d6e' : '#1b3854';
+      c.beginPath(); c.moveTo(-20, 540);
+      let x = -20;
+      while (x < LW + 40) {
+        const w = 90 + rng() * 110;
+        const py = 180 + k * 70 + rng() * 90;
+        c.lineTo(x + w * 0.5, py);
+        c.lineTo(x + w, 390 + k * 20);
+        x += w;
+      }
+      c.lineTo(LW + 40, 540); c.closePath(); c.fill();
+    }
+  }) });
+  layers.push({ factor: 0.28, img: layer((c) => {
+    const rng = seeded(83);
+    R(c, 420, 260, 42, 220, '#3a6e94'); R(c, 658, 260, 42, 220, '#3a6e94');
+    R(c, 398, 240, 324, 34, '#5e9ec7'); R(c, 412, 222, 296, 20, '#9ae6ff');
+    glow(c, 560, 350, 120, '#7fe9ff', 0.35);
+    for (const px of [120, 240, 860, 990]) {
+      const h = 110 + rng() * 90;
+      c.fillStyle = '#5da9d6';
+      c.beginPath(); c.moveTo(px - 22, 470); c.lineTo(px, 470 - h); c.lineTo(px + 24, 470); c.closePath(); c.fill();
+      c.fillStyle = '#b9f0ff';
+      c.beginPath(); c.moveTo(px - 10, 470); c.lineTo(px, 470 - h); c.lineTo(px + 4, 470); c.closePath(); c.fill();
+    }
+  }) });
+  layers.push({ factor: 0.45, img: layer((c) => {
+    R(c, 0, 240, 44, 300, '#16324a'); R(c, 44, 260, 8, 280, '#7fe9ff');
+    R(c, LW - 48, 240, 48, 300, '#16324a'); R(c, LW - 56, 260, 8, 280, '#7fe9ff');
+  }) });
+  return { layers };
+}
+
+const BUILDERS = { dojo: buildDojo, neon: buildNeon, temple: buildTemple, rooftop: buildRooftop, forest: buildForest, underground: buildUnderground, volcano: buildVolcano, glacier: buildGlacier };
 
 // ============================================================ RENDERER
 export class StageRenderer {
@@ -475,7 +585,10 @@ export class StageRenderer {
     this.layers = BUILDERS[this.def.id]().layers;
     this.rng = seeded(this.def.seed);
     this.time = 0;
+    this._floorCanvas = null;
+    this._vignette = null;
     this._buildAmbient();
+    this._buildFloorCache();
   }
 
   _buildAmbient() {
@@ -509,6 +622,8 @@ export class StageRenderer {
       case 'rooftop': this._rooftopFx(ctx, t, low, cam); break;
       case 'forest': this._forestFx(ctx, t, low, cam); break;
       case 'underground': this._undergroundFx(ctx, t, low, cam); break;
+      case 'volcano': this._volcanoFx(ctx, t, low); break;
+      case 'glacier': this._glacierFx(ctx, t, low); break;
     }
     ctx.restore();
   }
@@ -686,10 +801,63 @@ export class StageRenderer {
     }
   }
 
-  // Draw the fighting surface in world coordinates (called inside the camera transform).
+  _volcanoFx(ctx, t, low) {
+    const A = this.ambient;
+    const n = low ? 18 : 42;
+    for (let i = 0; i < n; i++) {
+      const p = A[i];
+      const y = (VIEW_H - ((t * (28 + p.s * 36) + p.y) % (VIEW_H + 40)));
+      const x = (p.x + Math.sin(t * (1.2 + p.sp * 0.5) + p.ph) * 24 + VIEW_W) % VIEW_W;
+      ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(t * 3 + p.ph));
+      ctx.fillStyle = i % 3 === 0 ? '#ffe066' : '#ff6d24';
+      ctx.fillRect(Math.round(x), Math.round(y), p.size > 2 ? 3 : 2, p.size > 2 ? 3 : 2);
+    }
+    ctx.globalAlpha = 1;
+    const pulse = 0.12 + 0.08 * Math.sin(t * 2.4);
+    ctx.fillStyle = `rgba(255,120,40,${pulse.toFixed(3)})`;
+    ctx.fillRect(0, 412, VIEW_W, 42);
+  }
+
+  _glacierFx(ctx, t, low) {
+    const A = this.ambient;
+    const n = low ? 22 : 54;
+    for (let i = 0; i < n; i++) {
+      const p = A[i];
+      const y = (t * (22 + p.s * 24) + p.y) % (VIEW_H + 20) - 10;
+      const x = (p.x + Math.sin(t * 0.9 + p.ph) * 32 + t * 14 + VIEW_W * 2) % VIEW_W;
+      ctx.globalAlpha = 0.45 + 0.4 * Math.abs(Math.sin(t * 1.6 + p.ph));
+      ctx.fillStyle = i % 4 === 0 ? '#9ae6ff' : '#ffffff';
+      const sz = p.size > 2.2 ? 3 : 2;
+      ctx.fillRect(Math.round(x), Math.round(y), sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Pre-render the static fighting floor onto an offscreen canvas once per stage (big perf win).
+  _buildFloorCache() {
+    const x0 = -60, x1 = 1660, fw = x1 - x0, fh = 320;
+    const c = makeCanvas(fw, fh);
+    if (!c || !c.getContext) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(-x0, -GROUND_Y);
+    this._drawFloorContents(ctx, x0, x1, GROUND_Y, GROUND_Y + fh);
+    this._floorCanvas = c;
+    this._floorX0 = x0;
+  }
+
+  // Draw the cached fighting surface in world coordinates (called inside the camera transform).
   renderFloor(ctx, cam) {
+    if (this._floorCanvas) {
+      ctx.drawImage(this._floorCanvas, this._floorX0, GROUND_Y);
+      return;
+    }
+    this._drawFloorContents(ctx, -60, 1660, GROUND_Y, GROUND_Y + 320);
+  }
+
+  _drawFloorContents(ctx, x0, x1, y, bottom) {
     const d = this.def;
-    const x0 = -60, x1 = 1660, y = GROUND_Y, bottom = GROUND_Y + 320;
     ctx.fillStyle = d.floor; ctx.fillRect(x0, y, x1 - x0, bottom - y);
     grad(ctx, x0, y, x1 - x0, 26, [[0, d.floorDark + '00'], [0.4, d.floorDark], [1, d.floor]]); ctx.fillStyle = d.floor; ctx.fillRect(x0, y + 22, x1 - x0, bottom - y);
     // top edge highlight strip
@@ -729,6 +897,30 @@ export class StageRenderer {
       // roots
       ctx.strokeStyle = 'rgba(16,36,32,0.8)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(40, y + 30); ctx.bezierCurveTo(160, y + 60, 220, y + 26, 360, y + 96); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(1560, y + 30); ctx.bezierCurveTo(1430, y + 56, 1370, y + 40, 1220, y + 100); ctx.stroke();
+    } else if (d.ground === 'volcano') {
+      for (let yy = y + 24; yy < bottom; yy += 54) {
+        const off = ((yy / 54) | 0) % 2 ? 75 : 0;
+        R(ctx, x0, yy, x1 - x0, 3, 'rgba(20,8,10,0.8)');
+        for (let xx = x0 - off; xx < x1; xx += 150) {
+          R(ctx, xx, yy, 3, 54, 'rgba(20,8,10,0.8)');
+          if (rng() < 0.42) {
+            R(ctx, xx + 12, yy + 10, 44 + rng() * 50, 3, '#ff6d24');
+            R(ctx, xx + 22, yy + 11, 22 + rng() * 24, 1, '#ffe066');
+          }
+        }
+      }
+      R(ctx, x0, y + 4, x1 - x0, 3, '#ff7a2f');
+    } else if (d.ground === 'ice') {
+      for (let yy = y + 20; yy < bottom; yy += 48) {
+        const off = ((yy / 48) | 0) % 2 ? 64 : 0;
+        R(ctx, x0, yy, x1 - x0, 2, 'rgba(20,52,80,0.55)');
+        for (let xx = x0 - off; xx < x1; xx += 128) {
+          R(ctx, xx, yy, 2, 48, 'rgba(20,52,80,0.55)');
+          if (rng() < 0.5) R(ctx, xx + 10, yy + 8, 36 + rng() * 44, 4, 'rgba(200,245,255,0.28)');
+        }
+      }
+      for (let i = 0; i < 16; i++) R(ctx, 80 + i * 95, y + 26 + (i % 3) * 34, 44, 5, 'rgba(180,235,255,0.2)');
+      R(ctx, x0, y + 4, x1 - x0, 4, '#d9f6ff');
     } else {
       // concrete
       for (let yy = y + 34; yy < bottom; yy += 70) {
@@ -756,10 +948,13 @@ export class StageRenderer {
     } else if (id === 'underground') {
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, VIEW_W, 26); ctx.fillRect(0, 0, 26, VIEW_H); ctx.fillRect(VIEW_W - 26, 0, 26, VIEW_H);
     }
-    // soft vignette
-    const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.38, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,3,10,0.55)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // cached soft vignette
+    if (!this._vignette) {
+      const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.38, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,3,10,0.55)');
+      this._vignette = vg;
+    }
+    ctx.fillStyle = this._vignette; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     // subtle letterbox light bleed at top
     if (quality === 'high') { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(0, 0, VIEW_W, 2); }
   }
