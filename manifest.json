@@ -1,0 +1,11 @@
+{
+  "name": "PIXEL KOMBAT 3",
+  "short_name": "Pixel Kombat 3",
+  "description": "Original 2D pixel-art arcade fighting game — 12 fighters, 8 arenas, instant P2P multiplayer with no login.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#08060f",
+  "theme_color": "#08060f"
+}

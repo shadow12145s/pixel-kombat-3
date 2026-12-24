@@ -597,8 +597,8 @@ export class UI {
       case 'online-quick': if (window.NetOnline) window.NetOnline.quick(); break;
       case 'online-join-submit': {
         const inp = document.getElementById('online-join-code');
-        const code = inp ? inp.value.trim().toUpperCase() : '';
-        if (!code) { this.toast('Enter a room code first'); break; }
+        const code = inp ? inp.value.trim() : '';
+        if (!code) { this.toast('Enter a room code or paste invite link'); break; }
         if (window.NetOnline && window.NetOnline.join(code)) this._hideJoinBox();
         break;
       }

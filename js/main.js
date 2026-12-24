@@ -69,11 +69,35 @@ function boot() {
   ui.refreshProgress();
   audio.setTrack('menu');
 
-  // Web Audio must be unlocked from a real user gesture on Chrome/Android.
-  const unlock = () => audio.unlock();
+  // Web Audio + Auto Fullscreen (first real user gesture unlocks both on Chrome/Android).
+  let autoFsAttempted = false;
+  const tryAutoFullscreen = async () => {
+    const doc = document, el = doc.documentElement;
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) return;
+    try {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) await req.call(el);
+    } catch (e) { /* blocked or unsupported */ }
+    try {
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+    } catch (e) { /* orientation lock unsupported */ }
+  };
+
+  const unlock = () => {
+    audio.unlock();
+    if (!autoFsAttempted) {
+      autoFsAttempted = true;
+      // Only auto-enter fullscreen on touch/mobile/small screens so desktop users aren't surprised.
+      const isMobile = (navigator.maxTouchPoints || 0) > 0 || Math.min(window.innerWidth, window.innerHeight) <= 900;
+      if (isMobile) tryAutoFullscreen();
+    }
+  };
   window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
   window.addEventListener('touchstart', unlock, { capture: true, passive: true });
   window.addEventListener('keydown', unlock, { capture: true, passive: true });
+
+  // Also attempt fullscreen immediately on page load (works inside WebViews / standalone PWA).
+  tryAutoFullscreen();
 
   // Viewport fitting (landscape 960x540 design scaled cleanly to any screen + DPR).
   const onResize = () => fitStage(game, save);

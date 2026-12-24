@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#08060f">
+  <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -406,14 +407,14 @@
         <div class="head-spacer"></div>
       </div>
       <div class="online-body">
-        <p class="online-lead" data-i18n="onlineLead">Play with a friend instantly — no server setup needed! Create a room to get an auto code &amp; share link.</p>
-        <div id="online-status" class="online-status" data-status="ready">Ready — no server setup needed</div>
+        <p class="online-lead" data-i18n="onlineLead">No login, no account, no server! Create a room to get a code &amp; one-tap share link.</p>
+        <div id="online-status" class="online-status" data-status="ready">No login required · Ready to play</div>
         <div class="online-actions">
           <button class="primary-btn big" data-action="online-create"><span data-i18n="createRoom">CREATE ROOM</span></button>
           <button class="secondary-btn" data-action="online-join"><span data-i18n="joinRoom">JOIN ROOM</span></button>
         </div>
         <div id="online-join-box" class="online-join hidden">
-          <input id="online-join-code" class="text-input" placeholder="6-CHAR CODE" maxlength="6" autocomplete="off" />
+          <input id="online-join-code" class="text-input" placeholder="CODE OR LINK" maxlength="120" autocomplete="off" />
           <button class="primary-btn" data-action="online-join-submit">JOIN</button>
         </div>
         <p class="online-steps">1. Tap <b>Create Room</b> &nbsp;·&nbsp; 2. Share code or link &nbsp;·&nbsp; 3. Both tap <b>Ready</b> &amp; Fight!</p>

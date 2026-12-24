@@ -403,10 +403,19 @@
     return code;
   }
 
+  function extractRoomCode(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    // Allow pasting a full invite URL like https://.../?room=AB12CD
+    const m = s.match(/[?&]room=([A-Za-z0-9]{4,10})/i);
+    if (m) return m[1].toUpperCase();
+    return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  }
+
   function joinGuestPeer(rawCode) {
-    const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const code = extractRoomCode(rawCode);
     if (!code || code.length < 4) {
-      showToast('Enter a valid 6-character room code');
+      showToast('Enter a valid 6-character code or invite link');
       return null;
     }
     if (!ensurePeerLib()) return null;
