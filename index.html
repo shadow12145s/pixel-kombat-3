@@ -10,7 +10,7 @@
   <meta name="description" content="PIXEL KOMBAT 3 — an original 2D pixel-art arcade fighting game with 12 fighters, 8 arenas and 4 modes.">
   <title>PIXEL KOMBAT 3</title>
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.socket.io/4/socket.io.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
 <div id="viewport">
@@ -406,21 +406,17 @@
         <div class="head-spacer"></div>
       </div>
       <div class="online-body">
-        <p class="online-lead" data-i18n="onlineLead">Fight a real opponent online. Create a private room, join with a code, or jump into a quick match.</p>
-        <div class="online-server-row">
-          <input id="online-server-url" class="text-input server-input" type="url" placeholder="https://your-server.example.com" autocomplete="off" />
-          <button class="ghost-btn" data-action="online-save-server">SAVE SERVER</button>
-        </div>
-        <div id="online-status" class="online-status" data-status="offline">Offline — enter a Socket.IO server URL</div>
+        <p class="online-lead" data-i18n="onlineLead">Play with a friend instantly — no server setup needed! Create a room to get an auto code &amp; share link.</p>
+        <div id="online-status" class="online-status" data-status="ready">Ready — no server setup needed</div>
         <div class="online-actions">
-          <button class="primary-btn" data-action="online-create"><span data-i18n="createRoom">CREATE ROOM</span></button>
+          <button class="primary-btn big" data-action="online-create"><span data-i18n="createRoom">CREATE ROOM</span></button>
           <button class="secondary-btn" data-action="online-join"><span data-i18n="joinRoom">JOIN ROOM</span></button>
-          <button class="secondary-btn" data-action="online-quick"><span data-i18n="quickMatch">QUICK MATCH</span></button>
         </div>
         <div id="online-join-box" class="online-join hidden">
-          <input id="online-join-code" class="text-input" placeholder="ROOM CODE" maxlength="6" autocomplete="off" />
+          <input id="online-join-code" class="text-input" placeholder="6-CHAR CODE" maxlength="6" autocomplete="off" />
           <button class="primary-btn" data-action="online-join-submit">JOIN</button>
         </div>
+        <p class="online-steps">1. Tap <b>Create Room</b> &nbsp;·&nbsp; 2. Share code or link &nbsp;·&nbsp; 3. Both tap <b>Ready</b> &amp; Fight!</p>
       </div>
     </section>
 
@@ -432,10 +428,30 @@
         <div class="head-spacer"></div>
       </div>
       <div class="room-body">
-        <div id="room-code-line">ROOM CODE: <b id="room-code">------</b> <button class="chip-btn" data-action="room-copy">COPY</button></div>
-        <div id="room-waiting" class="online-lead">Waiting for opponent…</div>
+        <div id="room-code-line">
+          <span>CODE:</span>
+          <b id="room-code">------</b>
+          <button class="chip-btn" data-action="room-copy">COPY</button>
+          <button class="chip-btn share" data-action="room-share">SHARE LINK</button>
+        </div>
+        <div class="room-fighters">
+          <div class="room-fighter-card">
+            <span class="tag p1-tag">YOU</span>
+            <div class="rf-pick">
+              <button class="chip-btn" data-action="room-char-prev" aria-label="Previous fighter">◀</button>
+              <b id="room-my-char">KAITO</b>
+              <button class="chip-btn" data-action="room-char-next" aria-label="Next fighter">▶</button>
+            </div>
+          </div>
+          <div class="room-vs">VS</div>
+          <div class="room-fighter-card">
+            <span class="tag p2-tag">FRIEND</span>
+            <b id="room-opp-char">—</b>
+          </div>
+        </div>
+        <div id="room-waiting" class="online-lead">Share this code or link with your friend…</div>
         <div id="room-ready-row">
-          <button class="primary-btn" data-action="room-ready">READY</button>
+          <button class="primary-btn big" data-action="room-ready">READY</button>
         </div>
       </div>
     </section>
@@ -464,9 +480,13 @@
   </div>
 </div>
 
-<div id="rotate-hint" class="rotate-hint">
-  <div class="rotate-icon">⟳</div>
-  <div data-i18n="rotateHint">Rotate your device to landscape for the full arcade experience</div>
+<div id="rotate-hint" class="rotate-hint" role="dialog" aria-live="polite">
+  <div class="rotate-card">
+    <div class="rotate-icon">📱</div>
+    <h2 class="rotate-title">ROTATE TO LANDSCAPE</h2>
+    <p class="rotate-text" data-i18n="rotateHint">Turn your device horizontally to play PIXEL KOMBAT 3</p>
+    <button id="rotate-lock-btn" class="primary-btn" type="button">PLAY HORIZONTALLY</button>
+  </div>
 </div>
 
 <noscript>PIXEL KOMBAT 3 needs JavaScript enabled to run.</noscript>

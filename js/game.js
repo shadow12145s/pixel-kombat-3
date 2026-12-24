@@ -84,6 +84,7 @@ export class Game {
     this.renderScale = 1;
     this.onQualityChange = null;
     this.online = null;
+    this.orientationPaused = false;
     this._netStateTimer = 0;
     this._netInputTimer = 0;
     this._lastSentInput = '';
@@ -483,6 +484,7 @@ export class Game {
 
   // ------------------------------------------------------------------ per-tick update
   update(dt) {
+    if (this.orientationPaused) return;
     this.frame++;
     if (this.mode === 'attract') { this._updateAttract(dt); return; }
     if (this.paused || !this.inFight) return;

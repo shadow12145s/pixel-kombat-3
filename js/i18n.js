@@ -27,10 +27,10 @@ export const ES = {
   cDesign: 'DISEÑO Y CÓDIGO', cArt: 'ARTE PIXEL', cAudio: 'MÚSICA Y SONIDO', cRoster: 'EL REPARTO',
   creditsFine: 'No se usan personajes, música, nombres ni parecidos con derechos de autor. Inspirado en la época dorada de los juegos de pelea arcade. Hecho para teclados, pantallas táctiles y móviles antiguos.',
   paused: 'PAUSA', resume: 'CONTINUAR', restartFight: 'REINICIAR COMBATE', quitToMenu: 'SALIR AL MENÚ', pauseHint: 'ESC / P — continuar',
-  special: 'ESPECIAL', rotateHint: 'Gira el dispositivo a horizontal para la experiencia arcade completa',
+  special: 'ESPECIAL', rotateHint: 'Gira tu dispositivo horizontalmente para jugar PIXEL KOMBAT 3',
   p1Choose: 'ELIGE P1',
   online: 'MULTIJUGADOR ONLINE', onlineMode: 'MULTIJUGADOR ONLINE',
-  onlineLead: 'Lucha contra un rival real en línea. Crea una sala privada, únete con un código o entra a una partida rápida.',
+  onlineLead: 'Juega con un amigo al instante — sin configurar servidores. Crea una sala y comparte el código o enlace.',
   createRoom: 'CREAR SALA', joinRoom: 'UNIRSE A SALA', quickMatch: 'PARTIDA RÁPIDA', privateRoom: 'SALA PRIVADA',
 };
 

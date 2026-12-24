@@ -152,17 +152,29 @@ export class UI {
   }
 
   _syncOnlineUI() {
-    const urlInput = $('online-server-url');
-    if (urlInput && window.NetOnline) urlInput.value = window.NetOnline.getUrl() || '';
     const statusEl = $('online-status');
     if (statusEl && window.NetOnline) {
       const st = window.NetOnline.getStatus();
-      const url = window.NetOnline.getUrl();
       statusEl.dataset.status = st;
       statusEl.textContent = st === 'connected'
-        ? 'Connected to ' + url
-        : url ? ('Server: ' + url + ' (' + st + ')') : 'No server configured — enter your Socket.IO server URL above';
+        ? 'Online & ready!'
+        : st === 'connecting' ? 'Connecting…'
+        : st === 'error' ? 'Connection issue — check internet'
+        : 'Ready — no server setup needed';
     }
+  }
+
+  _cycleRoomFighter(delta) {
+    if (!window.NetOnline) return;
+    const pool = CHARACTERS.filter((c) => !this._isLocked(c));
+    if (!pool.length) return;
+    const myIdx = window.NetOnline.getPlayerIndex();
+    const curId = (window.NetOnline.getChars() || [])[myIdx] || 'kaito';
+    let idx = pool.findIndex((c) => c.id === curId);
+    if (idx < 0) idx = 0;
+    idx = (idx + delta + pool.length) % pool.length;
+    window.NetOnline.selectChar(pool[idx].id, this.selectedArena);
+    this.audio.play('menuMove');
   }
 
   _showJoinBox() {
@@ -594,12 +606,32 @@ export class UI {
         const code = window.NetOnline && window.NetOnline.getCode();
         if (!code) break;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code).then(() => this.toast('Copied: ' + code)).catch(() => this.toast('Code: ' + code));
+          navigator.clipboard.writeText(code).then(() => this.toast('Code copied: ' + code)).catch(() => this.toast('Code: ' + code));
         } else {
           this.toast('Room code: ' + code);
         }
         break;
       }
+      case 'room-share': {
+        if (!window.NetOnline) break;
+        const url = window.NetOnline.getShareUrl();
+        const code = window.NetOnline.getCode();
+        if (!url) break;
+        if (navigator.share) {
+          navigator.share({
+            title: 'PIXEL KOMBAT 3',
+            text: 'Fight me in PIXEL KOMBAT 3! Room code: ' + code,
+            url,
+          }).catch(() => {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => this.toast('Invite link copied!')).catch(() => this.toast(url, 3.5));
+        } else {
+          this.toast('Share code: ' + code, 3.2);
+        }
+        break;
+      }
+      case 'room-char-prev': this._cycleRoomFighter(-1); break;
+      case 'room-char-next': this._cycleRoomFighter(1); break;
       case 'room-back': if (window.NetOnline) window.NetOnline.leave(); this.back(); break;
       case 'room-ready': {
         if (!window.NetOnline) break;

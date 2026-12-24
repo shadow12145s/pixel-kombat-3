@@ -7,6 +7,16 @@ import { UI } from './ui.js';
 import { Game } from './game.js';
 import './net.js';
 
+function checkPortraitLock(game) {
+  const vv = window.visualViewport;
+  const vw = (vv && vv.width) || window.innerWidth || VIEW_W;
+  const vh = (vv && vv.height) || window.innerHeight || VIEW_H;
+  const locked = vh > vw && vw <= 900;
+  if (game) game.orientationPaused = locked;
+  document.body.classList.toggle('portrait-locked', locked);
+  return locked;
+}
+
 function fitStage(game, save) {
   const wrap = document.getElementById('stage-wrap');
   const canvas = document.getElementById('game');
@@ -14,6 +24,7 @@ function fitStage(game, save) {
   const vv = window.visualViewport;
   const vw = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth || VIEW_W;
   const vh = (vv && vv.height) || document.documentElement.clientHeight || window.innerHeight || VIEW_H;
+  checkPortraitLock(game);
   // The whole 960x540 arcade surface (canvas + DOM UI + touch pads) scales as one unit.
   const scale = Math.max(0.2, Math.min(vw / VIEW_W, vh / VIEW_H));
   wrap.style.setProperty('--scale', String(scale));
@@ -86,9 +97,36 @@ function boot() {
     }
   );
 
+  // Bind "PLAY HORIZONTALLY" button on portrait overlay (tries fullscreen + landscape lock).
+  const rotBtn = document.getElementById('rotate-lock-btn');
+  if (rotBtn) {
+    rotBtn.addEventListener('click', async () => {
+      try {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req && !document.fullscreenElement) await req.call(el);
+      } catch (e) { /* fullscreen unavailable */ }
+      try {
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+      } catch (e) { /* orientation lock unsupported; user can rotate manually */ }
+      setTimeout(onResize, 120);
+    });
+  }
+
   // Expose for debugging and automated smoke tests.
   window.__pk3 = { game, ui, audio, controls, save, engine };
   engine.start();
+
+  // Auto-join shared invite links like ?room=AB12CD
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const roomCode = (params.get('room') || '').trim().toUpperCase();
+    if (roomCode && window.NetOnline) {
+      setTimeout(() => {
+        if (window.NetOnline) window.NetOnline.join(roomCode);
+      }, 350);
+    }
+  } catch (e) { /* ignore URL parse issues */ }
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
