@@ -235,7 +235,6 @@
   }
 
   function applyOnlineState(snap) {
-    if (S.playerIndex === 0) return; // host is authoritative
     if (!snap || !snap.p1 || !snap.p2) return;
     const g = global.__pk3 && global.__pk3.game;
     if (!g || !g.fighters) return;
@@ -327,7 +326,7 @@
       showToast('Server offline. Tap Retry when backend is online.', 3.6);
     });
 
-    socket.on('reconnect', () => {
+    socket.io.on('reconnect', () => {
       setStatus('connected', 'Reconnected · Live');
       if (S.code) socket.emit('rejoin', { code: S.code, clientId: S.clientId });
     });
@@ -400,6 +399,10 @@
     });
 
     socket.on('matchOver', (d) => {
+      const g = global.__pk3 && global.__pk3.game;
+      if (g && typeof g.finishOnlineMatch === 'function') {
+        try { g.finishOnlineMatch(d); } catch (e) { /* ignore */ }
+      }
       clearGameOnline();
       S.ready = [false, false];
       syncRoomUI();
@@ -475,17 +478,23 @@
       return code;
     },
     selectChar(char, stage) {
+      if (!S.socket || !S.socket.connected) {
+        showToast('Not connected to server', 2.4);
+        return false;
+      }
       if (typeof char === 'string') S.chars[S.playerIndex] = char;
       if (S.playerIndex === 0 && typeof stage === 'string') S.stage = stage;
       syncRoomUI();
-      if (S.socket && S.socket.connected) S.socket.emit('select', { char: S.chars[S.playerIndex], stage: S.stage });
+      S.socket.emit('select', { char: S.chars[S.playerIndex], stage: S.stage });
       return true;
     },
     setReady(v) {
+      if (!S.socket || !S.socket.connected) {
+        showToast('Not connected to server', 2.4);
+        return false;
+      }
       const flag = v !== false;
-      S.ready[S.playerIndex] = flag;
-      syncRoomUI();
-      if (S.socket && S.socket.connected) S.socket.emit('ready', flag);
+      S.socket.emit('ready', flag);
       return true;
     },
     toggleReady() {
@@ -503,18 +512,6 @@
     sendInput(p, input) {
       if (!S.socket || !S.socket.connected) return false;
       S.socket.emit('input', { p: p === undefined ? S.playerIndex : p, input: sanitizeInput(input) });
-      return true;
-    },
-    sendState(snap) {
-      if (!S.socket || !S.socket.connected || S.playerIndex !== 0) return false;
-      S.socket.emit('state', snap);
-      return true;
-    },
-    sendMatchOver(winner) {
-      if (!S.socket || !S.socket.connected || S.playerIndex !== 0) return false;
-      S.ready = [false, false];
-      S.started = false;
-      S.socket.emit('matchOver', { winner });
       return true;
     },
     on(event, cb) {

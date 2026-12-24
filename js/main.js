@@ -1,11 +1,11 @@
 // PIXEL KOMBAT 3 — bootstrap: persistence, audio, controls, UI, game and the fixed-step engine loop.
 import { Engine, VIEW_W, VIEW_H, clamp } from './engine.js';
-import { SaveSystem } from './save.js?v=6';
-import { AudioSystem } from './audio.js?v=6';
-import { Controls } from './controls.js?v=6';
-import { UI } from './ui.js?v=6';
-import { Game } from './game.js?v=6';
-import './net.js?v=6';
+import { SaveSystem } from './save.js?v=7';
+import { AudioSystem } from './audio.js?v=7';
+import { Controls } from './controls.js?v=7';
+import { UI } from './ui.js?v=7';
+import { Game } from './game.js?v=7';
+import './net.js?v=7';
 
 function checkPortraitLock(game) {
   const vv = window.visualViewport;

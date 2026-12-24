@@ -5,7 +5,7 @@ import { CHARACTERS, getChar } from './fighters.js';
 import { STAGES, getStageDef } from './stages.js';
 import { drawPreview, renderPortrait } from './animation.js';
 import { t, MOVES, MECHANICS, MODES_HELP, DIFFICULTY_NOTES } from './i18n.js';
-import { CONTROL_HELP } from './controls.js?v=6';
+import { CONTROL_HELP } from './controls.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -586,15 +586,6 @@ export class UI {
       case 'menu-join-room': this.audio.play('menuSelect'); this.go('online'); this._showJoinBox(); break;
       case 'menu-quick-match': this.audio.play('menuSelect'); if (window.NetOnline) window.NetOnline.quick(); break;
       case 'online-back': this.back(); break;
-      case 'online-save-server': {
-        if (!window.NetOnline) break;
-        const inp = document.getElementById('online-server-url');
-        const saved = window.NetOnline.setUrl(inp ? inp.value : '');
-        this._syncOnlineUI();
-        this.toast(saved ? 'Server saved: ' + saved : 'Server URL cleared', 2.2);
-        this.audio.play('menuSelect');
-        break;
-      }
       case 'online-create': if (window.NetOnline) window.NetOnline.create(); break;
       case 'online-join': this._showJoinBox(); break;
       case 'online-quick': if (window.NetOnline) window.NetOnline.quick(); break;

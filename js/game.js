@@ -515,9 +515,9 @@ export class Game {
         break;
       }
       case 'fight': {
-        this._syncOnlineTick(dt);
-        if (this.online && this.online.active && this.online.playerIndex === 1) {
-          // Guest mirrors host's authoritative state snapshots smoothly.
+        if (this.online && this.online.active) {
+          // 100% server-authoritative: send local input, render server state snapshots.
+          this._syncOnlineTick(dt);
           for (const f of this.fighters) { f.stateTime += dt; f.animTime += dt; }
           this.particles.update(dt);
           this.cam.update(dt, this.fighters);
@@ -536,8 +536,7 @@ export class Game {
         break;
       }
       case 'ko': {
-        this._syncOnlineTick(dt);
-        if (this.online && this.online.active && this.online.playerIndex === 1) {
+        if (this.online && this.online.active) {
           for (const f of this.fighters) { f.stateTime += dt; f.animTime += dt; }
           this.particles.update(dt);
           this.cam.update(dt, this.fighters);
@@ -576,68 +575,42 @@ export class Game {
     if (!this.online || !this.online.active || typeof window === 'undefined' || !window.NetOnline) return;
     const net = window.NetOnline;
     const myIdx = this.online.playerIndex === 1 ? 1 : 0;
-    if (this.phase === 'fight') {
-      const localIn = this.controls.snapshot(0);
-      const sig = (localIn.left ? 'L' : '') + (localIn.right ? 'R' : '') + (localIn.up ? 'U' : '') +
-        (localIn.down ? 'D' : '') + (localIn.punch ? 'P' : '') + (localIn.kick ? 'K' : '') +
-        (localIn.block ? 'B' : '') + (localIn.special ? 'S' : '');
-      this._netInputTimer += dt;
-      if (sig !== this._lastSentInput || this._netInputTimer >= 0.1) {
-        this._lastSentInput = sig;
-        this._netInputTimer = 0;
-        net.sendInput(myIdx, localIn);
-      }
+    const localIn = this.controls.snapshot(0);
+    const sig = (localIn.left ? 'L' : '') + (localIn.right ? 'R' : '') + (localIn.up ? 'U' : '') +
+      (localIn.down ? 'D' : '') + (localIn.punch ? 'P' : '') + (localIn.kick ? 'K' : '') +
+      (localIn.block ? 'B' : '') + (localIn.special ? 'S' : '');
+    this._netInputTimer += dt;
+    if (sig !== this._lastSentInput || this._netInputTimer >= 0.08) {
+      this._lastSentInput = sig;
+      this._netInputTimer = 0;
+      net.sendInput(myIdx, localIn);
     }
-    if (myIdx === 0 && this.fighters.length === 2) {
-      this._netStateTimer += dt;
-      if (this._netStateTimer >= 0.033) {
-        this._netStateTimer = 0;
-        const pack = (f) => ({
-          x: Math.round(f.x * 10) / 10,
-          y: Math.round(f.y * 10) / 10,
-          vx: Math.round(f.vx || 0),
-          vy: Math.round(f.vy || 0),
-          health: Math.round(f.health * 10) / 10,
-          maxHealth: f.maxHealth,
-          meter: Math.round(f.meter * 10) / 10,
-          state: f.state,
-          hitAnim: f.hitAnim || 'hit',
-          facing: f.facing,
-          grounded: !!f.grounded,
-          combo: f.comboHits || 0,
-          comboDamage: f.comboDamage || 0,
-          maxCombo: f.maxCombo || 0,
-          flash: f.flash || 0,
-          animTime: Math.round((f.animTime || 0) * 100) / 100,
-          stateTime: Math.round((f.stateTime || 0) * 100) / 100,
-          blocking: !!f.blocking,
-          crouching: !!f.crouching,
-          attack: f.attack && f.attack.move ? {
-            key: f.attack.move.key,
-            frame: f.attack.frame || 0,
-            special: !!f.attack.move.special,
-          } : null,
-        });
-        const projs = (this.projectiles || []).slice(0, 6).map((p) => ({
-          x: Math.round(p.x),
-          y: Math.round(p.y),
-          vx: Math.round(p.vx || 0),
-          dir: p.dir === -1 ? -1 : 1,
-          w: p.w || 60,
-          h: p.h || 40,
-          kind: p.kind || 'serpent',
-          aura: (p.owner && p.owner.char && p.owner.char.look && p.owner.char.look.aura) || '#7fe9ff',
-        }));
-        net.sendState({
-          p1: pack(this.fighters[0]),
-          p2: pack(this.fighters[1]),
-          projectiles: projs,
-          timer: Math.round(this.timer * 10) / 10,
-          round: this.round,
-          roundsWon: [this.roundsWon[0], this.roundsWon[1]],
-          phase: this.phase,
-        });
-      }
+  }
+
+  finishOnlineMatch(data) {
+    if (!this.online || !this.online.active) return;
+    const [f1, f2] = this.fighters;
+    const winnerIdx = data && typeof data.winnerIndex === 'number' ? data.winnerIndex : 0;
+    const rounds = (data && Array.isArray(data.roundsWon) && data.roundsWon.length === 2)
+      ? data.roundsWon
+      : [this.roundsWon[0], this.roundsWon[1]];
+    this.phase = 'matchEnd';
+    this.online = null;
+    this.hitstop = 0;
+    this.projectiles = [];
+    this.koInfo = null;
+    this._setInFight(false);
+    this.ui.navStack = [];
+    if (f1 && f2) {
+      this.ui.showResults({
+        kind: 'versus',
+        winner: winnerIdx === 1 ? 1 : 0,
+        p1Name: f1.char.name,
+        p2Name: f2.char.name,
+        rounds,
+        s1: { ...f1.stats },
+        s2: { ...f2.stats },
+      });
     }
   }
 

@@ -2,11 +2,12 @@
   "name": "pixel-kombat-3-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Lightweight Socket.IO matchmaking & relay server for PIXEL KOMBAT 3",
+  "description": "Server-authoritative Socket.IO multiplayer backend for PIXEL KOMBAT 3",
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "sync:sim": "node -e \"const fs=require('fs');fs.mkdirSync('sim',{recursive:true});for(const f of ['engine.js','fighters.js','combat.js','physics.js','collision.js'])fs.copyFileSync('../js/'+f,'sim/'+f);console.log('Synced sim/ from ../js/');\""
   },
   "engines": {
     "node": ">=18"

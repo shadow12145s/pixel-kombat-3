@@ -1,30 +1,25 @@
-// PIXEL KOMBAT 3 — Socket.IO multiplayer server (rooms, fight start, real-time sync & reconnection).
-// Event contract:
-//   Client -> Server:
-//     create { clientId, char, stage }
-//     join   { code, clientId, char }
-//     rejoin { code, clientId }
-//     select { char, stage }
-//     ready  (boolean)
-//     fight  ()                        [host only, when both players ready]
-//     input  { p, input }
-//     state  (snapshot)                [host only]
-//     matchOver { winner }             [host only]
-//     leave  ()
-//   Server -> Client:
-//     room         { kind, code, player, players, ready, chars, stage, started, connected }
-//     match        { code, p1, p2, stage }
-//     input        { p, input }
-//     state        (sanitized snapshot)
-//     matchOver    { winner, reason }
-//     opponentLeft { code, reconnecting }
+// PIXEL KOMBAT 3 — 100% Server-Authoritative Socket.IO Multiplayer Backend.
+// Runs the exact core Fighter + Combat + Physics simulation at 60 Hz per active room.
+// Clients send ONLY sanitized inputs; clients are NEVER trusted for health, damage,
+// positions, rounds, timer, or match results.
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { Server } from 'socket.io';
+import { STEP, GROUND_Y } from './sim/engine.js';
+import { Fighter, getChar, blankInput } from './sim/fighters.js';
+import { Combat, STAGE_LEFT, STAGE_RIGHT } from './sim/combat.js';
+import { integrateFighter, applyFriction, resolvePushboxes, clampBodyToWalls } from './sim/physics.js';
 
 const PORT = Number(process.env.PORT) || 8081;
 const GAME_URL = process.env.GAME_URL || 'https://shadow12145s.github.io/pixel-kombat-3/';
 const RECONNECT_GRACE_MS = 20000;
+const ROUND_TIME = 60;
+const ROUNDS_TO_WIN = 2;
+const START_X = [640, 960];
+const STAGE_BOUNDS = { bounds: { left: STAGE_LEFT, right: STAGE_RIGHT } };
+const SIM_TICK_MS = Math.round(STEP * 1000); // ~16ms (60 Hz)
+const SNAPSHOT_EVERY_TICKS = 2;              // 30 Hz authoritative snapshots
+
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const INPUT_KEYS = ['left', 'right', 'up', 'down', 'punch', 'kick', 'block', 'special'];
 const VALID_CHARS = new Set([
@@ -42,7 +37,7 @@ const EXTRA_ORIGINS = (process.env.CORS_ORIGIN || '')
   .filter(Boolean);
 
 function isOriginAllowed(origin) {
-  if (!origin) return true; // curl / same-origin / native WebView
+  if (!origin) return true;
   if (EXTRA_ORIGINS.includes('*')) return true;
   if (EXTRA_ORIGINS.includes(origin)) return true;
   if (origin === 'https://shadow12145s.github.io') return true;
@@ -62,8 +57,8 @@ function applyHttpCors(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
 
-const rooms = new Map();       // code -> room
-const socketRoom = new Map();  // socket.id -> { code, player }
+const rooms = new Map();      // code -> room
+const socketRoom = new Map(); // socket.id -> { code, player }
 
 function makeCode() {
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -76,78 +71,9 @@ function makeCode() {
 }
 
 function sanitizeInput(raw) {
-  const out = {};
+  const out = blankInput();
   const src = raw && typeof raw === 'object' ? raw : {};
   for (const k of INPUT_KEYS) out[k] = !!src[k];
-  return out;
-}
-
-function clampNum(v, min, max, fallback) {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
-}
-
-function sanitizeFighterSnap(s) {
-  if (!s || typeof s !== 'object') return null;
-  const out = {
-    x: clampNum(s.x, 0, 1600, 800),
-    y: clampNum(s.y, -400, 600, 450),
-    vx: clampNum(s.vx, -2000, 2000, 0),
-    vy: clampNum(s.vy, -2000, 2000, 0),
-    health: clampNum(s.health, 0, 200, 100),
-    maxHealth: clampNum(s.maxHealth, 1, 200, 100),
-    meter: clampNum(s.meter, 0, 100, 0),
-    combo: clampNum(s.combo, 0, 99, 0),
-    comboDamage: clampNum(s.comboDamage, 0, 999, 0),
-    maxCombo: clampNum(s.maxCombo, 0, 99, 0),
-    flash: clampNum(s.flash, 0, 20, 0),
-    animTime: clampNum(s.animTime, 0, 1e6, 0),
-    stateTime: clampNum(s.stateTime, 0, 1e6, 0),
-    facing: s.facing === -1 ? -1 : 1,
-    blocking: !!s.blocking,
-    crouching: !!s.crouching,
-    grounded: s.grounded !== false,
-  };
-  if (typeof s.state === 'string' && s.state.length <= 24) out.state = s.state;
-  if (typeof s.hitAnim === 'string' && s.hitAnim.length <= 24) out.hitAnim = s.hitAnim;
-  if (s.attack && typeof s.attack === 'object' && typeof s.attack.key === 'string' && s.attack.key.length <= 24) {
-    out.attack = {
-      key: s.attack.key,
-      frame: clampNum(s.attack.frame, 0, 300, 0),
-      special: !!s.attack.special,
-    };
-  }
-  return out;
-}
-
-function sanitizeProjectile(p) {
-  if (!p || typeof p !== 'object') return null;
-  return {
-    x: clampNum(p.x, -100, 1700, 800),
-    y: clampNum(p.y, -200, 600, 350),
-    vx: clampNum(p.vx, -2000, 2000, 0),
-    dir: p.dir === -1 ? -1 : 1,
-    w: clampNum(p.w, 8, 300, 60),
-    h: clampNum(p.h, 8, 300, 40),
-    kind: typeof p.kind === 'string' && p.kind.length <= 24 ? p.kind : 'serpent',
-    aura: typeof p.aura === 'string' && p.aura.length <= 16 ? p.aura : '#7fe9ff',
-  };
-}
-
-function sanitizeState(snap) {
-  if (!snap || typeof snap !== 'object') return null;
-  const p1 = sanitizeFighterSnap(snap.p1);
-  const p2 = sanitizeFighterSnap(snap.p2);
-  if (!p1 || !p2) return null;
-  const out = { p1, p2 };
-  if (typeof snap.timer === 'number' && Number.isFinite(snap.timer)) out.timer = clampNum(snap.timer, 0, 99, 60);
-  if (Array.isArray(snap.roundsWon) && snap.roundsWon.length === 2) {
-    out.roundsWon = [clampNum(snap.roundsWon[0], 0, 9, 0), clampNum(snap.roundsWon[1], 0, 9, 0)];
-  }
-  if (typeof snap.round === 'number' && Number.isFinite(snap.round)) out.round = clampNum(snap.round, 1, 99, 1);
-  if (typeof snap.phase === 'string' && snap.phase.length <= 20) out.phase = snap.phase;
-  if (Array.isArray(snap.projectiles)) {
-    out.projectiles = snap.projectiles.slice(0, 6).map(sanitizeProjectile).filter(Boolean);
-  }
   return out;
 }
 
@@ -172,6 +98,246 @@ function broadcastRoom(room, kind = 'updated') {
   }
 }
 
+// ------------------------------------------------------------ authoritative simulation
+function createMatchSim(room) {
+  const f1 = new Fighter(getChar(room.chars[0]), 0, START_X[0], 1, { isAI: false });
+  const f2 = new Fighter(getChar(room.chars[1]), 1, START_X[1], -1, { isAI: false });
+  const sim = {
+    fighters: [f1, f2],
+    projectiles: [],
+    hitstop: 0,
+    mode: 'versus',
+    phase: 'intro',
+    phaseTimer: 1.0,
+    round: 1,
+    roundsWon: [0, 0],
+    roundsToWin: ROUNDS_TO_WIN,
+    timer: ROUND_TIME,
+    inputs: [blankInput(), blankInput()],
+    tickCount: 0,
+    koTimer: 0,
+    koWinner: -1,
+    koDraw: false,
+    cam: { shake() {}, kickZoom() {} },
+    onHit() {},
+    onBlock() {},
+    onParry() {},
+    onWallSplat() {},
+    onProjectileSpawn() {},
+  };
+  sim.combat = new Combat(sim);
+  f1.resetRound(START_X[0], 1);
+  f2.resetRound(START_X[1], -1);
+  f1.enterIntro();
+  f2.enterIntro();
+  return sim;
+}
+
+function startNextRound(sim) {
+  sim.phase = 'intro';
+  sim.phaseTimer = 0.95;
+  sim.hitstop = 0;
+  sim.projectiles = [];
+  sim.timer = ROUND_TIME;
+  sim.koTimer = 0;
+  sim.koWinner = -1;
+  sim.koDraw = false;
+  sim.inputs = [blankInput(), blankInput()];
+  const [f1, f2] = sim.fighters;
+  f1.resetRound(START_X[0], 1);
+  f2.resetRound(START_X[1], -1);
+  f1.enterIntro();
+  f2.enterIntro();
+}
+
+function packFighter(f) {
+  return {
+    x: Math.round(f.x * 10) / 10,
+    y: Math.round(f.y * 10) / 10,
+    vx: Math.round(f.vx || 0),
+    vy: Math.round(f.vy || 0),
+    health: Math.round(f.health * 10) / 10,
+    maxHealth: f.maxHealth,
+    meter: Math.round(f.meter * 10) / 10,
+    state: f.state,
+    hitAnim: f.hitAnim || 'hit',
+    facing: f.facing,
+    grounded: !!f.grounded,
+    combo: f.comboHits || 0,
+    comboDamage: f.comboDamage || 0,
+    maxCombo: f.maxCombo || 0,
+    flash: f.flash || 0,
+    animTime: Math.round((f.animTime || 0) * 100) / 100,
+    stateTime: Math.round((f.stateTime || 0) * 100) / 100,
+    blocking: !!f.blocking,
+    crouching: !!f.crouching,
+    attack: f.attack && f.attack.move ? {
+      key: f.attack.move.key,
+      frame: f.attack.frame || 0,
+      special: !!f.attack.move.special,
+    } : null,
+  };
+}
+
+function buildSnapshot(sim) {
+  return {
+    p1: packFighter(sim.fighters[0]),
+    p2: packFighter(sim.fighters[1]),
+    projectiles: (sim.projectiles || []).slice(0, 6).map((p) => ({
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+      vx: Math.round(p.vx || 0),
+      dir: p.dir === -1 ? -1 : 1,
+      w: p.w || 60,
+      h: p.h || 40,
+      kind: p.kind || 'serpent',
+      aura: (p.owner && p.owner.char && p.owner.char.look && p.owner.char.look.aura) || '#7fe9ff',
+    })),
+    timer: Math.round(sim.timer * 10) / 10,
+    round: sim.round,
+    roundsWon: [sim.roundsWon[0], sim.roundsWon[1]],
+    phase: sim.phase,
+    seq: sim.tickCount,
+  };
+}
+
+function stopRoomSim(room) {
+  if (room.simTimer) {
+    clearInterval(room.simTimer);
+    room.simTimer = null;
+  }
+  room.sim = null;
+}
+
+function endMatch(room, winnerIdx, reason = 'ko') {
+  const f1 = room.sim && room.sim.fighters[0];
+  const f2 = room.sim && room.sim.fighters[1];
+  const winnerName = winnerIdx === 0
+    ? (f1 ? f1.char.name : 'P1')
+    : winnerIdx === 1
+      ? (f2 ? f2.char.name : 'P2')
+      : String(winnerIdx);
+  const finalSnap = room.sim ? buildSnapshot(room.sim) : null;
+  if (finalSnap) io.to(room.code).emit('state', finalSnap);
+  stopRoomSim(room);
+  room.started = false;
+  room.ready = [false, false];
+  io.to(room.code).emit('matchOver', {
+    winner: winnerName,
+    winnerIndex: typeof winnerIdx === 'number' ? winnerIdx : -1,
+    reason,
+    roundsWon: finalSnap ? finalSnap.roundsWon : [0, 0],
+  });
+  broadcastRoom(room, 'updated');
+}
+
+function stepRoomSim(room) {
+  const sim = room.sim;
+  if (!sim || !room.started) return;
+
+  // Pause authoritative sim while either player is temporarily reconnecting.
+  const bothConnected = !!(room.slots[0] && room.slots[0].socketId && room.slots[1] && room.slots[1].socketId);
+  if (!bothConnected) return;
+
+  sim.tickCount++;
+  const [a, b] = sim.fighters;
+
+  if (sim.phase === 'intro') {
+    sim.phaseTimer -= STEP;
+    a.stateTime += STEP; a.animTime += STEP;
+    b.stateTime += STEP; b.animTime += STEP;
+    if (sim.phaseTimer <= 0) {
+      sim.phase = 'fight';
+      a.enterFight();
+      b.enterFight();
+      io.to(room.code).emit('state', buildSnapshot(sim));
+    }
+  } else if (sim.phase === 'fight') {
+    if (sim.hitstop > 0) {
+      sim.hitstop--;
+    } else {
+      a.update(STEP, sim.inputs[0], b);
+      b.update(STEP, sim.inputs[1], a);
+      applyFriction(a, STEP); applyFriction(b, STEP);
+      integrateFighter(a, STEP); integrateFighter(b, STEP);
+      resolvePushboxes(a, b);
+      clampBodyToWalls(a, STAGE_BOUNDS, a.state === 'hitstun');
+      clampBodyToWalls(b, STAGE_BOUNDS, b.state === 'hitstun');
+      sim.combat.update(STEP);
+      a.drainEvents();
+      b.drainEvents();
+    }
+    sim.timer = Math.max(0, sim.timer - STEP);
+    if (a.health <= 0 || b.health <= 0) {
+      let winner;
+      if (a.health <= 0 && b.health <= 0) winner = a.health / a.maxHealth >= b.health / b.maxHealth ? 0 : 1;
+      else winner = a.health <= 0 ? 1 : 0;
+      sim.roundsWon[winner]++;
+      sim.phase = 'ko';
+      sim.koTimer = 0;
+      sim.koWinner = winner;
+      sim.koDraw = false;
+      sim.fighters[1 - winner].enterKO();
+      io.to(room.code).emit('state', buildSnapshot(sim));
+    } else if (sim.timer <= 0) {
+      const ra = a.health / a.maxHealth, rb = b.health / b.maxHealth;
+      sim.phase = 'ko';
+      sim.koTimer = 0;
+      if (Math.abs(ra - rb) < 0.0001) {
+        sim.koWinner = -1;
+        sim.koDraw = true;
+        a.enterLose(); b.enterLose();
+      } else {
+        const winner = ra > rb ? 0 : 1;
+        sim.roundsWon[winner]++;
+        sim.koWinner = winner;
+        sim.koDraw = false;
+        sim.fighters[winner].enterWin();
+        sim.fighters[1 - winner].enterLose();
+      }
+      io.to(room.code).emit('state', buildSnapshot(sim));
+    }
+  } else if (sim.phase === 'ko') {
+    sim.koTimer += STEP;
+    a.stateTime += STEP; a.animTime += STEP;
+    b.stateTime += STEP; b.animTime += STEP;
+    if (!sim.koDraw && sim.koTimer >= 0.5 && sim.koWinner >= 0) {
+      const wf = sim.fighters[sim.koWinner];
+      if (wf.state !== 'win') wf.enterWin();
+    }
+    if (sim.koTimer >= 2.6) {
+      if (!sim.koDraw && sim.koWinner >= 0 && sim.roundsWon[sim.koWinner] >= sim.roundsToWin) {
+        endMatch(room, sim.koWinner, sim.timer <= 0 ? 'timeout' : 'ko');
+        return;
+      }
+      if (!sim.koDraw) sim.round++;
+      startNextRound(sim);
+      io.to(room.code).emit('state', buildSnapshot(sim));
+    }
+  }
+
+  if (sim.tickCount % SNAPSHOT_EVERY_TICKS === 0) {
+    io.to(room.code).emit('state', buildSnapshot(sim));
+  }
+}
+
+function startRoomSim(room) {
+  stopRoomSim(room);
+  room.sim = createMatchSim(room);
+  room.started = true;
+  const payload = {
+    code: room.code,
+    p1: { char: room.chars[0] },
+    p2: { char: room.chars[1] },
+    stage: room.stage,
+  };
+  io.to(room.code).emit('match', payload);
+  io.to(room.code).emit('state', buildSnapshot(room.sim));
+  room.simTimer = setInterval(() => stepRoomSim(room), SIM_TICK_MS);
+  broadcastRoom(room, 'updated');
+}
+
+// ------------------------------------------------------------ room lifecycle
 function finalizeLeaveSlot(room, idx, notify = true) {
   const slot = room.slots[idx];
   if (slot && slot.disconnectTimer) clearTimeout(slot.disconnectTimer);
@@ -180,15 +346,18 @@ function finalizeLeaveSlot(room, idx, notify = true) {
 
   const remainingIdx = room.slots[0] ? 0 : (room.slots[1] ? 1 : -1);
   if (remainingIdx === -1) {
+    stopRoomSim(room);
     rooms.delete(room.code);
     return;
   }
   const remSid = room.slots[remainingIdx].socketId;
   if (room.started) {
+    stopRoomSim(room);
     room.started = false;
+    room.ready = [false, false];
     if (notify && remSid) {
       io.to(remSid).emit('opponentLeft', { code: room.code, reconnecting: false });
-      io.to(remSid).emit('matchOver', { winner: 'OPPONENT LEFT', reason: 'disconnect' });
+      io.to(remSid).emit('matchOver', { winner: 'OPPONENT LEFT', winnerIndex: remainingIdx, reason: 'disconnect' });
     }
   }
   broadcastRoom(room, 'updated');
@@ -211,8 +380,9 @@ function leaveCurrentRoom(socket, explicit = false) {
     return;
   }
 
-  // Soft disconnect: hold slot briefly so mobile network blips / reconnects recover cleanly.
+  // Soft disconnect: hold slot for RECONNECT_GRACE_MS so brief drops recover cleanly.
   slot.socketId = null;
+  if (room.sim) room.sim.inputs[idx] = blankInput();
   const otherSid = room.slots[1 - idx] && room.slots[1 - idx].socketId;
   if (otherSid) {
     io.to(otherSid).emit('opponentLeft', { code: room.code, reconnecting: true });
@@ -237,6 +407,8 @@ function createRoomFor(socket, data) {
     chars: [startChar, 'rina'],
     stage: startStage,
     started: false,
+    sim: null,
+    simTimer: null,
     createdAt: Date.now(),
   };
   rooms.set(code, room);
@@ -279,7 +451,7 @@ function renderStatusPage(req, stats) {
 <body>
   <div class="card">
     <h1>PIXEL KOMBAT 3</h1>
-    <p class="sub">Online Multiplayer Server</p>
+    <p class="sub">Authoritative Multiplayer Server</p>
     <div class="badge"><span class="dot"></span>SERVER ONLINE</div>
     <div class="stats">
       <div class="stat"><b>${stats.rooms}</b><span>Active Rooms</span></div>
@@ -296,6 +468,7 @@ function renderStatusPage(req, stats) {
 </html>`;
 }
 
+// ------------------------------------------------------------ HTTP + Socket.IO
 const server = http.createServer((req, res) => {
   applyHttpCors(req, res);
   if (req.method === 'OPTIONS') {
@@ -308,6 +481,7 @@ const server = http.createServer((req, res) => {
   const stats = {
     ok: true,
     service: 'pixel-kombat-3-server',
+    authoritative: true,
     rooms: rooms.size,
     uptime: Math.round(process.uptime()),
   };
@@ -336,6 +510,30 @@ const io = new Server(server, {
   pingTimeout: 20000,
 });
 
+function rejoinSocketToRoom(socket, room, idx) {
+  // Prevent duplicate room membership if this socket belonged to another room.
+  const prevMeta = socketRoom.get(socket.id);
+  if (prevMeta && prevMeta.code !== room.code) {
+    leaveCurrentRoom(socket, true);
+  }
+  const slot = room.slots[idx];
+  if (slot.disconnectTimer) { clearTimeout(slot.disconnectTimer); slot.disconnectTimer = null; }
+  slot.socketId = socket.id;
+  socketRoom.set(socket.id, { code: room.code, player: idx });
+  socket.join(room.code);
+  socket.emit('room', roomSummary(room, 'rejoined', idx));
+  if (room.started && room.sim) {
+    socket.emit('match', {
+      code: room.code,
+      p1: { char: room.chars[0] },
+      p2: { char: room.chars[1] },
+      stage: room.stage,
+    });
+    socket.emit('state', buildSnapshot(room.sim));
+  }
+  broadcastRoom(room, 'updated');
+}
+
 io.on('connection', (socket) => {
   socket.on('create', (data) => {
     const room = createRoomFor(socket, data);
@@ -351,19 +549,14 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Rejoin by clientId if this player was briefly disconnected
+    // Rejoin if this clientId already holds a slot in this room
     const byClient = room.slots.findIndex((sl) => sl && sl.clientId === clientId);
     if (byClient !== -1) {
-      const slot = room.slots[byClient];
-      if (slot.disconnectTimer) { clearTimeout(slot.disconnectTimer); slot.disconnectTimer = null; }
-      slot.socketId = socket.id;
-      socketRoom.set(socket.id, { code, player: byClient });
-      socket.join(code);
-      socket.emit('room', roomSummary(room, 'rejoined', byClient));
-      broadcastRoom(room, 'updated');
+      rejoinSocketToRoom(socket, room, byClient);
       return;
     }
 
+    // Prevent joining a full room
     const openIdx = room.slots[0] === null ? 0 : (room.slots[1] === null ? 1 : -1);
     if (openIdx === -1) {
       socket.emit('room', { kind: 'full', code });
@@ -395,13 +588,7 @@ io.on('connection', (socket) => {
       socket.emit('room', { kind: 'notfound', code });
       return;
     }
-    const slot = room.slots[idx];
-    if (slot.disconnectTimer) { clearTimeout(slot.disconnectTimer); slot.disconnectTimer = null; }
-    slot.socketId = socket.id;
-    socketRoom.set(socket.id, { code, player: idx });
-    socket.join(code);
-    socket.emit('room', roomSummary(room, 'rejoined', idx));
-    broadcastRoom(room, 'updated');
+    rejoinSocketToRoom(socket, room, idx);
   });
 
   socket.on('select', (data) => {
@@ -425,7 +612,7 @@ io.on('connection', (socket) => {
 
   socket.on('fight', () => {
     const meta = socketRoom.get(socket.id);
-    if (!meta || meta.player !== 0) return; // only host launches fight
+    if (!meta || meta.player !== 0) return;
     const room = rooms.get(meta.code);
     if (!room || room.started) return;
     if (!room.slots[0] || !room.slots[1] || !room.slots[0].socketId || !room.slots[1].socketId) {
@@ -436,55 +623,26 @@ io.on('connection', (socket) => {
       socket.emit('room', { ...roomSummary(room, 'error', 0), message: 'Both players must tap READY first' });
       return;
     }
-    room.started = true;
-    const payload = {
-      code: room.code,
-      p1: { char: room.chars[0] },
-      p2: { char: room.chars[1] },
-      stage: room.stage,
-    };
-    io.to(room.code).emit('match', payload);
-    broadcastRoom(room, 'updated');
+    startRoomSim(room);
   });
 
+  // Clients send ONLY input flags; the server validates membership & drives the simulation.
   socket.on('input', (data) => {
     const meta = socketRoom.get(socket.id);
     if (!meta) return;
     const room = rooms.get(meta.code);
-    if (!room || !room.started) return;
-    const otherSid = room.slots[1 - meta.player] && room.slots[1 - meta.player].socketId;
-    if (!otherSid) return;
-    const input = sanitizeInput(data && data.input ? data.input : data);
-    io.to(otherSid).emit('input', { p: meta.player, input });
+    if (!room || !room.started || !room.sim) return;
+    const slot = room.slots[meta.player];
+    if (!slot || slot.socketId !== socket.id) return;
+    room.sim.inputs[meta.player] = sanitizeInput(data && data.input ? data.input : data);
   });
 
-  socket.on('state', (snap) => {
-    const meta = socketRoom.get(socket.id);
-    if (!meta || meta.player !== 0) return; // host-authoritative only
-    const room = rooms.get(meta.code);
-    if (!room || !room.started) return;
-    const clean = sanitizeState(snap);
-    if (!clean) return;
-    const guestSid = room.slots[1] && room.slots[1].socketId;
-    if (guestSid) io.to(guestSid).emit('state', clean);
-  });
-
-  socket.on('matchOver', (data) => {
-    const meta = socketRoom.get(socket.id);
-    if (!meta || meta.player !== 0) return;
-    const room = rooms.get(meta.code);
-    if (!room) return;
-    room.started = false;
-    room.ready = [false, false];
-    const winner = data && typeof data.winner === 'string' ? data.winner.slice(0, 32) : '?';
-    io.to(room.code).emit('matchOver', { winner, reason: 'ko' });
-    broadcastRoom(room, 'updated');
-  });
+  // Client-supplied 'state' and 'matchOver' are intentionally ignored (server-authoritative).
 
   socket.on('leave', () => leaveCurrentRoom(socket, true));
   socket.on('disconnect', () => leaveCurrentRoom(socket, false));
 });
 
 server.listen(PORT, () => {
-  console.log(`PIXEL KOMBAT 3 server listening on :${PORT} (game: ${GAME_URL})`);
+  console.log(`PIXEL KOMBAT 3 authoritative server listening on :${PORT} (game: ${GAME_URL})`);
 });
