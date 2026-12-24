@@ -2,8 +2,8 @@
 import { Engine, VIEW_W, VIEW_H, clamp, SaveSystem, AudioSystem, Game } from '../shared/core.js';
 import { createMPAdapter, extractInviteCode } from '../shared/mpAdapter.js';
 import '../js/net.js?v=9';
-import { TVInput, labelButton } from './tvInput.js';
-import { TVUI } from './tvUI.js';
+import { TVInput, labelButton } from './tvInput.js?v=2';
+import { TVUI } from './tvUI.js?v=2';
 
 function resizeCanvas(game, save) {
   const canvas = document.getElementById('game');

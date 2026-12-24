@@ -35,26 +35,285 @@ button { font-family: inherit; color: inherit; cursor: pointer; outline: none; }
     linear-gradient(160deg, rgba(16, 12, 38, .96) 0%, rgba(5, 4, 12, .98) 100%);
 }
 .tv-screen.active { opacity: 1; visibility: visible; pointer-events: auto; }
-#screen-menu { background: linear-gradient(180deg, rgba(6, 4, 16, .88) 0%, rgba(6, 4, 16, .74) 50%, rgba(6, 4, 16, .92) 100%); }
 .tv-screen.modal { z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(4, 3, 10, .82); }
 
 /* 5% TV overscan safe zone */
 .tv-safe { width: 100%; height: 100%; padding: 4.5vh 5vw; display: flex; flex-direction: column; gap: 2.2vh; }
 
+/* ============================================================================
+   TV MAIN MENU — PREMIUM CONSOLE ARCADE INTERFACE (Isolated tv-menu-* scope)
+   No heavy backdrop blur so lower-powered Android TV devices stay at 60 FPS.
+   ============================================================================ */
+.tv-menu-screen {
+  background: #04030c;
+  overflow: hidden;
+}
+.tv-menu-bg {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  background: linear-gradient(155deg, #04030c 0%, #0d0724 45%, #16092e 72%, #050311 100%);
+}
+.tv-menu-glow {
+  position: absolute; inset: -18%;
+  background:
+    radial-gradient(ellipse 48% 42% at 18% 18%, rgba(255, 209, 102, .14), transparent 65%),
+    radial-gradient(ellipse 52% 46% at 84% 20%, rgba(185, 140, 255, .20), transparent 66%),
+    radial-gradient(ellipse 54% 48% at 50% 88%, rgba(56, 214, 255, .14), transparent 66%);
+  animation: tvMenuDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.tv-menu-grid-floor {
+  position: absolute; left: -12%; right: -12%; bottom: -8%; height: 42%;
+  opacity: .18;
+  background-image:
+    linear-gradient(rgba(185, 140, 255, .36) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 214, 255, .30) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(540px) rotateX(62deg);
+  transform-origin: center bottom;
+}
+.tv-menu-scanlines {
+  position: absolute; inset: 0; opacity: .10;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(255, 255, 255, .18) 3px,
+    rgba(255, 255, 255, .18) 4px
+  );
+}
+.tv-menu-particles span {
+  position: absolute; bottom: -10px; width: 5px; height: 5px;
+  border-radius: 1px; opacity: 0;
+  animation: tvPixelRise linear infinite;
+  will-change: transform, opacity;
+}
+.tv-menu-particles span:nth-child(3n+1) { background: #ffd166; }
+.tv-menu-particles span:nth-child(3n+2) { background: #38d6ff; }
+.tv-menu-particles span:nth-child(3n)   { background: #b98cff; }
+.tv-menu-particles span:nth-child(1)  { left: 6%;  animation-duration: 15s; animation-delay: -2s; }
+.tv-menu-particles span:nth-child(2)  { left: 15%; animation-duration: 19s; animation-delay: -8s; width: 6px; height: 6px; }
+.tv-menu-particles span:nth-child(3)  { left: 24%; animation-duration: 14s; animation-delay: -4s; }
+.tv-menu-particles span:nth-child(4)  { left: 33%; animation-duration: 21s; animation-delay: -11s; }
+.tv-menu-particles span:nth-child(5)  { left: 42%; animation-duration: 16s; animation-delay: -1s; }
+.tv-menu-particles span:nth-child(6)  { left: 51%; animation-duration: 18s; animation-delay: -7s; width: 6px; height: 6px; }
+.tv-menu-particles span:nth-child(7)  { left: 60%; animation-duration: 15s; animation-delay: -5s; }
+.tv-menu-particles span:nth-child(8)  { left: 68%; animation-duration: 20s; animation-delay: -13s; }
+.tv-menu-particles span:nth-child(9)  { left: 76%; animation-duration: 17s; animation-delay: -3s; }
+.tv-menu-particles span:nth-child(10) { left: 84%; animation-duration: 22s; animation-delay: -9s; width: 6px; height: 6px; }
+.tv-menu-particles span:nth-child(11) { left: 91%; animation-duration: 14s; animation-delay: -6s; }
+.tv-menu-particles span:nth-child(12) { left: 48%; animation-duration: 23s; animation-delay: -14s; }
+
+.tv-menu-safe {
+  position: relative; z-index: 2;
+  padding: 4.5vh 5vw 3.8vh;
+  gap: 2.2vh;
+  justify-content: space-between;
+}
+
+/* Header */
 .tv-header { display: flex; align-items: center; justify-content: space-between; gap: 2vw; flex-wrap: wrap; }
-.tv-pill { display: inline-block; padding: 0.35em 0.9em; border-radius: 999px; font-family: var(--mono); font-size: 0.68em; font-weight: 900; letter-spacing: 0.12em; color: var(--violet); border: 2px solid var(--violet); background: rgba(185, 156, 255, .16); }
-.tv-logo { margin: 0.15em 0 0; font-family: var(--display); font-style: italic; font-size: clamp(2.2rem, 5.2vw, 5.4rem); line-height: 0.95; color: #fff; text-shadow: 4px 4px 0 #7a1f3d; }
-.tv-logo span { color: var(--gold); }
-.tv-logo em { color: #ff3b52; font-style: italic; }
+.tv-menu-header {
+  align-items: flex-end;
+  padding-bottom: 1.6vh;
+  border-bottom: 2px solid rgba(185, 140, 255, .24);
+  animation: tvMenuFadeDown .42s ease both;
+}
+.tv-brand-block { display: flex; flex-direction: column; gap: 0.3em; }
+.tv-edition-row { display: flex; align-items: center; gap: 0.65em; flex-wrap: wrap; }
+.tv-pill {
+  display: inline-block; padding: 0.32em 0.9em; border-radius: 999px;
+  font-family: var(--mono); font-size: 0.68em; font-weight: 900; letter-spacing: 0.14em;
+  color: var(--violet); border: 2px solid var(--violet); background: rgba(185, 156, 255, .16);
+}
+.tv-pill--edition {
+  color: #0b0718;
+  background: linear-gradient(90deg, #c9a8ff 0%, #38d6ff 100%);
+  border-color: rgba(255, 255, 255, .8);
+  box-shadow: 0 2px 12px rgba(185, 140, 255, .28);
+}
+.tv-pill-sub {
+  font-family: var(--mono); font-size: 0.64em; font-weight: 800; letter-spacing: 0.18em;
+  color: var(--gold); opacity: .92;
+}
+.tv-logo { margin: 0.1em 0 0; font-family: var(--display); font-style: italic; font-size: clamp(2.1rem, 4.9vw, 5.2rem); line-height: 0.92; color: #fff; text-shadow: 4px 4px 0 #7a1f3d; }
+.tv-menu-logo { display: inline-flex; align-items: baseline; gap: 0.14em; }
+.tv-logo-pixel { color: #f4f9ff; letter-spacing: 0.06em; text-shadow: -2px 0 #ff3b8a, 2px 0 #38d6ff, 4px 4px 0 rgba(0, 0, 0, .55); }
+.tv-logo-kombat {
+  color: var(--gold);
+  background: linear-gradient(180deg, #fff5c4 0%, #ffd166 48%, #f0822c 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(3px 3px 0 #6e1c37);
+}
+.tv-logo-three { color: #ff3b52; font-style: italic; font-size: 1.12em; text-shadow: 3px 3px 0 #2e0716; }
 
-.tv-status-badges { display: flex; flex-direction: column; gap: 0.5em; align-items: flex-end; }
-.tv-badge { padding: 0.4em 0.95em; border-radius: 999px; font-family: var(--mono); font-size: 0.72em; font-weight: 700; border: 2px solid rgba(255, 255, 255, .28); background: rgba(0, 0, 0, .48); }
-.tv-badge[data-status="connected"] { border-color: var(--green); color: var(--green); }
-.tv-badge[data-status="connecting"], .tv-badge[data-status="reconnecting"] { border-color: var(--gold); color: var(--gold); }
-.tv-badge[data-status="disconnected"], .tv-badge[data-status="offline"], .tv-badge[data-status="error"] { border-color: var(--red); color: #ff9aac; }
-.tv-warn { padding: 0.6em 1em; border-radius: 12px; border: 2px solid var(--gold); background: rgba(255, 209, 102, .14); color: var(--gold); font-size: 0.8em; font-weight: 700; }
+/* Status Badges */
+.tv-status-badges { display: flex; flex-direction: column; gap: 0.42em; align-items: flex-end; }
+.tv-badge {
+  display: inline-flex; align-items: center; gap: 0.55em;
+  padding: 0.36em 0.9em; border-radius: 999px;
+  font-family: var(--mono); font-size: 0.68em; font-weight: 800; letter-spacing: 0.06em;
+  border: 2px solid rgba(255, 255, 255, .24);
+  background: rgba(12, 9, 28, .86);
+  color: #e4def8;
+  white-space: nowrap;
+}
+.tv-dot { width: 0.68em; height: 0.68em; border-radius: 50%; background: #8f87b8; flex-shrink: 0; }
+.tv-badge[data-status="connected"] { border-color: var(--green); color: #d6ffea; background: rgba(16, 48, 34, .82); }
+.tv-badge[data-status="connected"] .tv-dot { background: var(--green); box-shadow: 0 0 8px rgba(123, 241, 168, .8); }
+.tv-badge[data-status="ready"] { border-color: var(--p1); color: #d5f5ff; background: rgba(14, 34, 56, .82); }
+.tv-badge[data-status="ready"] .tv-dot { background: var(--p1); }
+.tv-badge[data-status="idle"], .tv-badge[data-status="connecting"], .tv-badge[data-status="reconnecting"] { border-color: var(--gold); color: #fff1c2; background: rgba(52, 38, 12, .78); }
+.tv-badge[data-status="idle"] .tv-dot, .tv-badge[data-status="connecting"] .tv-dot, .tv-badge[data-status="reconnecting"] .tv-dot { background: var(--gold); }
+.tv-badge[data-status="disconnected"], .tv-badge[data-status="offline"], .tv-badge[data-status="error"] { border-color: var(--red); color: #ffb3c0; background: rgba(56, 14, 24, .82); }
+.tv-badge[data-status="disconnected"] .tv-dot, .tv-badge[data-status="offline"] .tv-dot, .tv-badge[data-status="error"] .tv-dot { background: var(--red); }
 
-.tv-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8vh 2vw; margin: auto 0; max-width: 1500px; }
+.tv-warn { padding: 0.55em 1em; border-radius: 12px; border: 2px solid var(--gold); background: rgba(48, 34, 10, .86); color: var(--gold); font-size: 0.78em; font-weight: 700; }
+
+/* 4x2 Arcade Menu Cards */
+.tv-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 2.2vh 1.6vw;
+  flex: 1;
+  min-height: 0;
+  max-height: 58vh;
+  margin: auto 0;
+  width: 100%;
+}
+
+.tv-mcard {
+  --card-accent: #b98cff;
+  --card-accent-dim: rgba(185, 140, 255, .20);
+  --card-bg-a: rgba(34, 24, 68, .94);
+  --card-bg-b: rgba(13, 9, 30, .96);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-align: left;
+  padding: 1.05em 1.05em 0.95em;
+  border-radius: 18px;
+  border: 2.5px solid rgba(255, 255, 255, .17);
+  background: linear-gradient(155deg, var(--card-bg-a) 0%, var(--card-bg-b) 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .52), inset 0 1px 0 rgba(255, 255, 255, .12);
+  overflow: hidden;
+  transition: transform .16s cubic-bezier(.2, 1.15, .4, 1), border-color .15s ease, box-shadow .16s ease, background .16s ease;
+  animation: tvCardEnter .45s ease both;
+}
+.tv-mcard::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: var(--card-accent);
+  opacity: .85;
+}
+.tv-mcard::after {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 86% 14%, var(--card-accent-dim), transparent 56%);
+  opacity: .5;
+  transition: opacity .16s ease;
+}
+
+.tv-mcard:nth-child(1) { animation-delay: .03s; }
+.tv-mcard:nth-child(2) { animation-delay: .06s; }
+.tv-mcard:nth-child(3) { animation-delay: .09s; }
+.tv-mcard:nth-child(4) { animation-delay: .12s; }
+.tv-mcard:nth-child(5) { animation-delay: .15s; }
+.tv-mcard:nth-child(6) { animation-delay: .18s; }
+.tv-mcard:nth-child(7) { animation-delay: .21s; }
+.tv-mcard:nth-child(8) { animation-delay: .24s; }
+
+/* Distinct per-card arcade accents */
+.tv-mcard--gold   { --card-accent: #ffd166; --card-accent-dim: rgba(255, 209, 102, .32); --card-bg-a: rgba(74, 48, 16, .95); --card-bg-b: rgba(28, 16, 8, .97); border-color: rgba(255, 209, 102, .52); }
+.tv-mcard--blue   { --card-accent: #38d6ff; --card-accent-dim: rgba(56, 214, 255, .26);  --card-bg-a: rgba(16, 44, 72, .94); --card-bg-b: rgba(9, 18, 36, .97); }
+.tv-mcard--rose   { --card-accent: #ff5b8a; --card-accent-dim: rgba(255, 91, 138, .25);  --card-bg-a: rgba(62, 20, 44, .94); --card-bg-b: rgba(24, 9, 22, .97); }
+.tv-mcard--amber  { --card-accent: #ff9c42; --card-accent-dim: rgba(255, 156, 66, .26);  --card-bg-a: rgba(64, 34, 16, .94); --card-bg-b: rgba(24, 12, 8, .97); }
+.tv-mcard--green  { --card-accent: #5ef2a4; --card-accent-dim: rgba(94, 242, 164, .24);  --card-bg-a: rgba(16, 52, 42, .94); --card-bg-b: rgba(8, 22, 20, .97); }
+.tv-mcard--violet { --card-accent: #b98cff; --card-accent-dim: rgba(185, 140, 255, .28); --card-bg-a: rgba(44, 24, 76, .94); --card-bg-b: rgba(18, 10, 36, .97); }
+.tv-mcard--cyan   { --card-accent: #59e8e8; --card-accent-dim: rgba(89, 232, 232, .25);  --card-bg-a: rgba(14, 48, 56, .94); --card-bg-b: rgba(8, 20, 28, .97); }
+.tv-mcard--slate  { --card-accent: #b7c2e8; --card-accent-dim: rgba(183, 194, 232, .20); --card-bg-a: rgba(34, 36, 56, .94); --card-bg-b: rgba(14, 14, 26, .97); }
+
+.tv-mcard-tag {
+  position: relative; z-index: 1; align-self: flex-end;
+  padding: 0.22em 0.65em; border-radius: 999px;
+  font-family: var(--mono); font-size: 0.56em; font-weight: 900; letter-spacing: 0.12em;
+  color: var(--card-accent);
+  border: 1.5px solid var(--card-accent);
+  background: rgba(6, 4, 14, .64);
+}
+.tv-mcard--gold .tv-mcard-tag { color: #1b0e04; background: var(--gold); border-color: #fff3c4; }
+
+.tv-mcard-icon {
+  position: relative; z-index: 1;
+  width: 2.8em; height: 2.8em;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px;
+  color: var(--card-accent);
+  background: rgba(6, 4, 16, .56);
+  border: 2px solid rgba(255, 255, 255, .14);
+  margin: 0.25em 0 auto;
+  transition: transform .16s ease, border-color .16s ease;
+}
+.tv-mcard-icon svg { width: 1.8em; height: 1.8em; display: block; }
+
+.tv-mcard-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.22em; width: 100%; padding-right: 1.2em; margin-top: 0.7em; }
+.tv-mcard-title {
+  font-family: var(--display); font-style: italic;
+  font-size: clamp(1.05rem, 1.85vw, 2.15rem);
+  letter-spacing: 0.055em; line-height: 1.05;
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, .55);
+}
+.tv-mcard--gold .tv-mcard-title { color: #fff2bd; text-shadow: 2px 2px 0 #5e2908; }
+.tv-mcard-sub {
+  font-family: var(--ui); font-size: clamp(0.68rem, 0.85vw, 1.05rem); font-weight: 700;
+  color: #cec7ec; line-height: 1.2;
+}
+.tv-mcard-arrow {
+  position: absolute; right: 0.85em; bottom: 0.72em; z-index: 1;
+  font-size: 0.9em; color: var(--card-accent); opacity: .55;
+  transition: transform .16s ease, opacity .16s ease;
+}
+
+/* Selected / Focused State — crisp couch-visible console focus */
+.tv-mcard.tv-focus,
+.tv-mcard:focus-visible,
+.tv-mcard:hover {
+  transform: translateY(-4px) scale(1.045);
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 4px var(--card-accent), 0 18px 34px rgba(0, 0, 0, .72), 0 0 24px var(--card-accent-dim) !important;
+  z-index: 4;
+}
+.tv-mcard.tv-focus::after,
+.tv-mcard:focus-visible::after,
+.tv-mcard:hover::after { opacity: 1; }
+.tv-mcard.tv-focus .tv-mcard-icon,
+.tv-mcard:focus-visible .tv-mcard-icon { transform: scale(1.08); border-color: var(--card-accent); }
+.tv-mcard.tv-focus .tv-mcard-arrow,
+.tv-mcard:focus-visible .tv-mcard-arrow { opacity: 1; transform: translateX(4px); }
+
+.tv-mcard:active,
+.tv-mcard.tv-activating { transform: scale(0.985) !important; }
+
+/* Footer Keycap Legend */
+.tv-menu-foot {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.6em 1.6em;
+  padding: 0.55em 1.2em; border-radius: 12px;
+  background: rgba(10, 8, 24, .78);
+  border: 1.5px solid rgba(255, 255, 255, .12);
+  font-family: var(--mono); font-size: 0.72em; color: var(--muted);
+}
+.tv-legend { display: inline-flex; align-items: center; gap: 0.5em; }
+.tv-legend kbd {
+  font-family: var(--mono); font-size: 0.9em; font-weight: 900;
+  color: #fff; background: rgba(255, 255, 255, .11);
+  border: 1.5px solid rgba(255, 255, 255, .32);
+  border-bottom-width: 3px; border-radius: 6px; padding: 0.16em 0.55em;
+}
+
+/* Shared button styles for secondary TV screens */
 .tv-btn {
   padding: 1.05em 1.2em; border-radius: 16px; border: 3px solid rgba(255, 255, 255, .25);
   background: linear-gradient(180deg, rgba(46, 35, 98, .92), rgba(22, 16, 48, .94));
@@ -66,12 +325,61 @@ button { font-family: inherit; color: inherit; cursor: pointer; outline: none; }
 .tv-btn.wide { min-width: 32vw; }
 .tv-btn:disabled { opacity: .45; }
 
-/* Extra-visible TV focus state */
+/* Extra-visible TV focus state (for secondary screens) */
 .tv-focus, button:focus-visible {
   transform: scale(1.045);
   border-color: #ffffff !important;
   box-shadow: 0 0 0 5px var(--gold), 0 0 28px rgba(255, 209, 102, .75) !important;
   z-index: 3;
+}
+
+/* Animations & Reduced Motion */
+@keyframes tvMenuDrift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to   { transform: translate3d(1.5%, 1.5%, 0) scale(1.04); }
+}
+@keyframes tvPixelRise {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  12%  { opacity: .65; }
+  85%  { opacity: .42; }
+  100% { transform: translate3d(0, -108vh, 0); opacity: 0; }
+}
+@keyframes tvMenuFadeDown {
+  from { opacity: 0; transform: translate3d(0, -12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes tvCardEnter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-menu-glow, .tv-menu-particles span, .tv-menu-header, .tv-mcard { animation: none !important; }
+  .tv-menu-particles { display: none; }
+  .tv-mcard, .tv-mcard-icon, .tv-mcard-arrow, .tv-mcard::after { transition: none !important; }
+}
+
+/* 720p compact TV optimization */
+@media (max-height: 760px) {
+  .tv-menu-safe { padding: 3.5vh 4.2vw 3vh; gap: 1.5vh; }
+  .tv-menu-header { padding-bottom: 1.1vh; }
+  .tv-menu-grid { gap: 1.6vh 1.4vw; max-height: 60vh; }
+  .tv-mcard { padding: 0.78em 0.85em 0.72em; border-radius: 14px; }
+  .tv-mcard-icon { width: 2.35em; height: 2.35em; }
+  .tv-mcard-icon svg { width: 1.5em; height: 1.5em; }
+}
+
+/* 4K TV crisp scaling */
+@media (min-width: 2400px) {
+  .tv-mcard { border-width: 4px; border-radius: 28px; }
+  .tv-mcard::before { height: 7px; }
+  .tv-mcard.tv-focus, .tv-mcard:focus-visible { box-shadow: 0 0 0 8px var(--card-accent), 0 28px 56px rgba(0, 0, 0, .78), 0 0 42px var(--card-accent-dim) !important; }
+}
+
+/* Narrow / portrait fallback */
+@media (max-width: 900px) {
+  .tv-menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; overflow-y: auto; }
+  .tv-menu-header { align-items: flex-start; }
+  .tv-status-badges { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
 }
 
 .tv-head { display: flex; align-items: center; justify-content: space-between; gap: 1.5vw; }

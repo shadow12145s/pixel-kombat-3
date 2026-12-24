@@ -20,6 +20,9 @@ export class TVUI {
     this.previewChar = null;
     this.previewTime = 0;
     this.focusIndex = 0;
+    this.lastMenuFocusIndex = 0;
+    this.lastActivateAt = 0;
+    this.remoteActive = false;
     this.bannerTimer = null;
     this.toastTimer = null;
 
@@ -75,12 +78,27 @@ export class TVUI {
     this.updatePadBadge();
   }
 
+  updateRemoteBadge(active = this.remoteActive) {
+    this.remoteActive = !!active;
+    const el = $('tv-remote-badge');
+    if (!el) return;
+    const textEl = el.querySelector('.tv-badge-text') || el;
+    textEl.textContent = this.remoteActive ? 'REMOTE: Active' : 'REMOTE: Ready';
+    el.dataset.status = this.remoteActive ? 'connected' : 'ready';
+  }
+
   updatePadBadge() {
     const el = $('tv-pad-badge');
     if (!el) return;
+    const textEl = el.querySelector('.tv-badge-text') || el;
+    if (!this.controls.capabilities.gamepadAPI) {
+      textEl.textContent = 'GAMEPAD: Unsupported';
+      el.dataset.status = 'offline';
+      return;
+    }
     const n = this.controls.connectedPads.length;
-    el.textContent = n ? `🎮 Controller: ${n} Connected` : '🎮 Remote Active (No Gamepad)';
-    el.dataset.status = n ? 'connected' : 'connecting';
+    textEl.textContent = n ? `GAMEPAD: ${n} Connected` : 'GAMEPAD: None';
+    el.dataset.status = n ? 'connected' : 'idle';
   }
 
   _bindClicks() {
@@ -101,7 +119,19 @@ export class TVUI {
         return;
       }
       const act = t.closest('[data-action]');
-      if (act) this._action(act.dataset.action, act);
+      if (act) {
+        const now = Date.now();
+        if (now - this.lastActivateAt < 220) return;
+        this.lastActivateAt = now;
+        if (this.currentScreen === 'menu') {
+          const items = this._focusables();
+          const idx = items.indexOf(act);
+          if (idx >= 0) this.lastMenuFocusIndex = idx;
+          act.classList.add('tv-activating');
+          setTimeout(() => act.classList.remove('tv-activating'), 160);
+        }
+        this._action(act.dataset.action, act);
+      }
     });
   }
 
@@ -118,6 +148,7 @@ export class TVUI {
     document.querySelectorAll('.tv-focus').forEach((el) => el.classList.remove('tv-focus'));
     const target = items[this.focusIndex];
     target.classList.add('tv-focus');
+    if (this.currentScreen === 'menu') this.lastMenuFocusIndex = this.focusIndex;
     try { target.focus({ preventScroll: true }); } catch (e) { /* */ }
     if (target.dataset.char) {
       const ci = CHARACTERS.findIndex((c) => c.id === target.dataset.char);
@@ -126,6 +157,7 @@ export class TVUI {
   }
 
   handleRemoteNav(dir) {
+    if (!this.remoteActive) this.updateRemoteBadge(true);
     if (this.game?.phase === 'vs') { this.game.skipVS(); return; }
     const items = this._focusables();
     if (dir === 'back') {
@@ -136,17 +168,33 @@ export class TVUI {
     }
     if (!items.length) return;
     if (dir === 'ok') {
+      const now = Date.now();
+      if (now - this.lastActivateAt < 220) return;
       const cur = items[this.focusIndex] || document.activeElement;
       if (cur && typeof cur.click === 'function') cur.click();
       return;
     }
-    const cols = this.currentScreen === 'menu' ? 2 : (this.currentScreen === 'mode' || this.currentScreen === 'select' || this.currentScreen === 'settings') ? 4 : 1;
-    let delta = 1;
-    if (dir === 'left') delta = -1;
-    else if (dir === 'right') delta = 1;
-    else if (dir === 'up') delta = -cols;
-    else if (dir === 'down') delta = cols;
-    this._applyFocus(this.focusIndex + delta);
+    let nextIdx = this.focusIndex;
+    if (this.currentScreen === 'menu' && items.length === 8) {
+      const narrow = typeof window !== 'undefined' && (window.innerWidth || 1920) <= 900;
+      const cols = narrow ? 2 : 4;
+      const row = Math.floor(this.focusIndex / cols);
+      const col = this.focusIndex % cols;
+      const rows = Math.ceil(items.length / cols);
+      if (dir === 'left') nextIdx = row * cols + ((col - 1 + cols) % cols);
+      else if (dir === 'right') nextIdx = row * cols + ((col + 1) % cols);
+      else if (dir === 'up') nextIdx = ((row - 1 + rows) % rows) * cols + col;
+      else if (dir === 'down') nextIdx = ((row + 1) % rows) * cols + col;
+    } else {
+      const cols = (this.currentScreen === 'mode' || this.currentScreen === 'select' || this.currentScreen === 'settings') ? 4 : 1;
+      let delta = 1;
+      if (dir === 'left') delta = -1;
+      else if (dir === 'right') delta = 1;
+      else if (dir === 'up') delta = -cols;
+      else if (dir === 'down') delta = cols;
+      nextIdx = this.focusIndex + delta;
+    }
+    this._applyFocus(nextIdx);
     this.audio.play('menuMove');
   }
 
@@ -239,7 +287,12 @@ export class TVUI {
   syncOnlineStatus() {
     const st = this.mp.getStatus();
     const msg = this.mp.getStatusMessage();
-    if ($('tv-net-badge')) { $('tv-net-badge').dataset.status = st; $('tv-net-badge').textContent = '🌐 ' + msg; }
+    const netEl = $('tv-net-badge');
+    if (netEl) {
+      netEl.dataset.status = st;
+      const textEl = netEl.querySelector('.tv-badge-text') || netEl;
+      textEl.textContent = 'ONLINE: ' + msg;
+    }
     if ($('online-status')) { $('online-status').dataset.status = st; $('online-status').textContent = msg; }
     if ($('room-conn-status')) { $('room-conn-status').dataset.status = st; $('room-conn-status').textContent = msg; }
     if ($('online-retry-btn')) $('online-retry-btn').classList.toggle('hidden', st === 'connected' || st === 'connecting');
@@ -295,9 +348,12 @@ export class TVUI {
     document.querySelectorAll('.tv-screen[data-screen]').forEach((s) => s.classList.toggle('active', s.dataset.screen === name));
     this.currentScreen = name || null;
     if (this.controls) this.controls.inGameplay = !name;
-    if (name === 'menu') { this.audio.setTrack('menu'); this.syncOnlineStatus(); this.updatePadBadge(); }
+    if (name === 'menu') { this.audio.setTrack('menu'); this.syncOnlineStatus(); this.updatePadBadge(); this.updateRemoteBadge(); }
     if (name === 'online' || name === 'room') this.syncOnlineStatus();
-    if (name) setTimeout(() => this._applyFocus(0), 20);
+    if (name) {
+      const targetIdx = name === 'menu' ? this.lastMenuFocusIndex : 0;
+      setTimeout(() => this._applyFocus(targetIdx), 20);
+    }
   }
   go(name) {
     if (this.currentScreen && this.currentScreen !== name) this.navStack.push(this.currentScreen);

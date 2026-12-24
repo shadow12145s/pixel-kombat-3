@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#06040d">
   <title>PIXEL KOMBAT 3 — TV Edition</title>
-  <link rel="stylesheet" href="tv.css">
+  <link rel="stylesheet" href="tv.css?v=2">
   <script src="../js/vendor/socket.io.min.js?v=9"></script>
 </head>
 <body>
@@ -44,31 +44,201 @@
       <div class="tv-vs-side"><span id="vs-p2-tag" class="tag p2-tag">CPU</span><canvas id="vs-p2" width="180" height="200"></canvas><b id="vs-p2-name">RINA</b></div>
     </div>
 
-    <!-- TV MAIN MENU -->
-    <section id="screen-menu" class="tv-screen active" data-screen="menu">
-      <div class="tv-safe">
-        <header class="tv-header">
-          <div>
-            <span class="tv-pill">TV EDITION · REMOTE &amp; GAMEPAD</span>
-            <h1 class="tv-logo">PIXEL <span>KOMBAT</span> <em>3</em></h1>
+    <!-- TV MAIN MENU (Premium Console Arcade Layout) -->
+    <section id="screen-menu" class="tv-screen tv-menu-screen active" data-screen="menu">
+      <!-- Lightweight animated atmospheric background & pixel particles (GPU-only, no heavy blur) -->
+      <div class="tv-menu-bg" aria-hidden="true">
+        <div class="tv-menu-glow"></div>
+        <div class="tv-menu-grid-floor"></div>
+        <div class="tv-menu-scanlines"></div>
+        <div class="tv-menu-particles">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="tv-safe tv-menu-safe">
+        <header class="tv-header tv-menu-header">
+          <div class="tv-brand-block">
+            <div class="tv-edition-row">
+              <span class="tv-pill tv-pill--edition">TV EDITION</span>
+              <span class="tv-pill-sub">CONSOLE ARCADE</span>
+            </div>
+            <h1 class="tv-logo tv-menu-logo">
+              <span class="tv-logo-pixel">PIXEL</span>
+              <span class="tv-logo-kombat">KOMBAT</span>
+              <em class="tv-logo-three">3</em>
+            </h1>
           </div>
-          <div class="tv-status-badges">
-            <div class="tv-badge" id="tv-pad-badge">🎮 Controller: Checking…</div>
-            <div class="tv-badge" id="tv-net-badge">🌐 Online: Connecting…</div>
+
+          <div class="tv-status-badges" role="status" aria-live="polite">
+            <div class="tv-badge tv-status-chip" id="tv-remote-badge" data-status="ready">
+              <i class="tv-dot" aria-hidden="true"></i>
+              <span class="tv-badge-text">REMOTE: Ready</span>
+            </div>
+            <div class="tv-badge tv-status-chip" id="tv-pad-badge" data-status="idle">
+              <i class="tv-dot" aria-hidden="true"></i>
+              <span class="tv-badge-text">GAMEPAD: Checking…</span>
+            </div>
+            <div class="tv-badge tv-status-chip" id="tv-net-badge" data-status="connecting">
+              <i class="tv-dot" aria-hidden="true"></i>
+              <span class="tv-badge-text">ONLINE: Connecting…</span>
+            </div>
           </div>
         </header>
+
         <div id="tv-compat-warn" class="tv-warn hidden"></div>
-        <nav class="tv-menu-grid">
-          <button class="tv-btn primary" data-action="menu-start">▶ PLAY ARCADE</button>
-          <button class="tv-btn" data-action="menu-online">🌐 ONLINE MULTIPLAYER</button>
-          <button class="tv-btn" data-action="menu-mode" data-mode="versus">⚔ LOCAL 2P VERSUS</button>
-          <button class="tv-btn" data-action="menu-mode" data-mode="survival">🔥 SURVIVAL</button>
-          <button class="tv-btn" data-action="menu-mode" data-mode="practice">🎯 PRACTICE</button>
-          <button class="tv-btn" data-action="menu-select">🥋 FIGHTERS</button>
-          <button class="tv-btn" data-action="menu-settings">⚙ TV &amp; CONTROLLER</button>
-          <button class="tv-btn" data-action="goto-editions">⇄ SWITCH EDITION</button>
+
+        <nav class="tv-menu-grid" aria-label="TV Edition Main Menu">
+          <!-- 1. PLAY ARCADE (Distinctive Gold Hero Accent) -->
+          <button class="tv-mcard tv-mcard--gold" data-action="menu-start" type="button">
+            <span class="tv-mcard-tag">FEATURED</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 10h16v10c0 5-3.6 9-8 9s-8-4-8-9V10z"/>
+                <path d="M16 14h-5c0 5 2 8 5 9M32 14h5c0 5-2 8-5 9"/>
+                <path d="M24 29v7M17 39h14M19 36h10"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">PLAY ARCADE</strong>
+              <small class="tv-mcard-sub">6-Fight Ladder &amp; Boss</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 2. ONLINE MULTIPLAYER -->
+          <button class="tv-mcard tv-mcard--blue" data-action="menu-online" type="button">
+            <span class="tv-mcard-tag">CROSS-PLAY</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="24" cy="24" r="15"/>
+                <ellipse cx="24" cy="24" rx="7" ry="15"/>
+                <line x1="9" y1="24" x2="39" y2="24"/>
+                <path d="M12 16h24M12 32h24" opacity="0.75" stroke-width="2.2"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">ONLINE MULTIPLAYER</strong>
+              <small class="tv-mcard-sub">Mobile · PC · TV Rooms</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 3. LOCAL 2P VERSUS -->
+          <button class="tv-mcard tv-mcard--rose" data-action="menu-mode" data-mode="versus" type="button">
+            <span class="tv-mcard-tag">2 PLAYERS</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 37l24-24 4-2-2 4-24 24"/>
+                <path d="M10 30l8 8M7 41l4-4"/>
+                <path d="M37 37L13 13l-4-2 2 4 24 24"/>
+                <path d="M38 30l-8 8M41 41l-4-4"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">LOCAL 2P VERSUS</strong>
+              <small class="tv-mcard-sub">2-Controller Couch Battle</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 4. SURVIVAL -->
+          <button class="tv-mcard tv-mcard--amber" data-action="menu-mode" data-mode="survival" type="button">
+            <span class="tv-mcard-tag">ENDLESS</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M24 7c5 7 12 11 12 20a12 12 0 0 1-24 0c0-5 2.5-9 5-12 0 4 2 5 3 5 0-6 2-10 4-13z"/>
+                <path d="M24 39a5.5 5.5 0 0 0 5.5-5.5c0-3-2-5-5.5-8.5-3.5 3.5-5.5 5.5-5.5 8.5A5.5 5.5 0 0 0 24 39z" opacity="0.8"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">SURVIVAL</strong>
+              <small class="tv-mcard-sub">Wave After Wave Gauntlet</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 5. PRACTICE -->
+          <button class="tv-mcard tv-mcard--green" data-action="menu-mode" data-mode="practice" type="button">
+            <span class="tv-mcard-tag">TRAINING</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="24" cy="24" r="15"/>
+                <circle cx="24" cy="24" r="9"/>
+                <circle cx="24" cy="24" r="3" fill="currentColor" stroke="none"/>
+                <line x1="24" y1="5" x2="24" y2="12"/>
+                <line x1="24" y1="36" x2="24" y2="43"/>
+                <line x1="5" y1="24" x2="12" y2="24"/>
+                <line x1="36" y1="24" x2="43" y2="24"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">PRACTICE</strong>
+              <small class="tv-mcard-sub">Combos &amp; Move Lab</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 6. FIGHTERS -->
+          <button class="tv-mcard tv-mcard--violet" data-action="menu-select" type="button">
+            <span class="tv-mcard-tag">ROSTER</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="24" cy="14" r="6"/>
+                <path d="M12 40v-5a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v5"/>
+                <path d="M16 14h16" opacity="0.7" stroke-width="2.2"/>
+                <path d="M12 19l-4-3M36 19l4-3" opacity="0.8"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">FIGHTERS</strong>
+              <small class="tv-mcard-sub">12 Warriors &amp; Favorites</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 7. TV & CONTROLLER -->
+          <button class="tv-mcard tv-mcard--cyan" data-action="menu-settings" type="button">
+            <span class="tv-mcard-tag">SETTINGS</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="15" width="36" height="20" rx="10"/>
+                <path d="M15 25h8M19 21v8"/>
+                <circle cx="31" cy="23" r="1.8" fill="currentColor" stroke="none"/>
+                <circle cx="35" cy="27" r="1.8" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">TV &amp; CONTROLLER</strong>
+              <small class="tv-mcard-sub">Display, Audio &amp; Mapping</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
+
+          <!-- 8. SWITCH EDITION -->
+          <button class="tv-mcard tv-mcard--slate" data-action="goto-editions" type="button">
+            <span class="tv-mcard-tag">LAUNCHER</span>
+            <span class="tv-mcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 17h26l-5-5"/>
+                <path d="M38 31H12l5 5"/>
+              </svg>
+            </span>
+            <span class="tv-mcard-body">
+              <strong class="tv-mcard-title">SWITCH EDITION</strong>
+              <small class="tv-mcard-sub">Mobile · PC · TV</small>
+            </span>
+            <span class="tv-mcard-arrow" aria-hidden="true">▶</span>
+          </button>
         </nav>
-        <footer class="tv-hint">▲ ▼ ◀ ▶ Remote / D-Pad to Move &nbsp;·&nbsp; OK / Enter to Select &nbsp;·&nbsp; Back to Return</footer>
+
+        <footer class="tv-menu-foot">
+          <div class="tv-legend"><kbd>▲ ▼ ◀ ▶</kbd><span>D-Pad / Stick</span></div>
+          <div class="tv-legend"><kbd>OK / ENTER</kbd><span>Select</span></div>
+          <div class="tv-legend"><kbd>BACK / ESC</kbd><span>Return</span></div>
+          <div class="tv-legend tv-legend--pad"><kbd>A / B</kbd><span>Confirm / Back</span></div>
+        </footer>
       </div>
     </section>
 
@@ -203,6 +373,6 @@
 
     <div id="toast" class="tv-toast"></div>
   </div>
-  <script type="module" src="tvMain.js"></script>
+  <script type="module" src="tvMain.js?v=2"></script>
 </body>
 </html>
