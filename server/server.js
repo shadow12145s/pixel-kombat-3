@@ -156,21 +156,84 @@ function createRoomFor(socket) {
   return room;
 }
 
+const GAME_URL = process.env.GAME_URL || 'https://shadow12145s.github.io/pixel-kombat-3/';
+
+function renderStatusPage(req, stats) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || ('localhost:' + PORT)).split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https')).split(',')[0].trim();
+  const serverUrl = `${proto}://${host}`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIXEL KOMBAT 3 — Multiplayer Server</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1b1338 0%,#08060f 70%);color:#f2edff;font-family:'Trebuchet MS','Segoe UI',Roboto,sans-serif}
+  .card{width:100%;max-width:460px;background:rgba(16,12,34,.92);border:2px solid #ffd166;border-radius:16px;padding:28px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 0 4px rgba(255,209,102,.12)}
+  h1{margin:0 0 6px;font-size:32px;letter-spacing:2px;color:#ffd166;text-shadow:3px 3px 0 #7a1f3d;font-style:italic}
+  .sub{margin:0 0 18px;font-size:13px;color:#a79fd0;letter-spacing:1.2px;text-transform:uppercase}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(123,241,168,.14);border:1px solid #7bf1a8;color:#7bf1a8;font-weight:800;font-size:12px;letter-spacing:1px;margin-bottom:20px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7bf1a8;box-shadow:0 0 10px #7bf1a8}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+  .stat{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 6px}
+  .stat b{display:block;font-size:20px;color:#4fd1ff;font-family:'Courier New',monospace}
+  .stat span{font-size:11px;color:#a79fd0;text-transform:uppercase;letter-spacing:.8px}
+  .play{display:block;width:100%;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:900;font-size:18px;letter-spacing:1.2px;font-style:italic;color:#1b0d1c;background:linear-gradient(180deg,#ffe89c 0%,#ffc24d 50%,#e6782a 100%);border:2px solid #fff3c4;box-shadow:0 4px 0 #7a3418;margin-bottom:14px}
+  .url-box{display:flex;gap:8px;align-items:center;background:#0c0918;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 10px;font-size:12px;color:#cfd6ff;font-family:'Courier New',monospace}
+  .url-box code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  .copy{padding:5px 10px;border-radius:6px;border:1px solid #4fd1ff;background:rgba(79,209,255,.16);color:#c9f1ff;font-weight:800;font-size:11px;cursor:pointer}
+  .hint{margin:12px 0 0;font-size:12px;color:#9d94c4;line-height:1.45}
+  .hint a{color:#7fe9ff;text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>PIXEL KOMBAT 3</h1>
+    <p class="sub">Online Multiplayer Server</p>
+    <div class="badge"><span class="dot"></span>SERVER ONLINE</div>
+    <div class="stats">
+      <div class="stat"><b>${stats.rooms}</b><span>Rooms</span></div>
+      <div class="stat"><b>${stats.queue}</b><span>Queue</span></div>
+      <div class="stat"><b>${stats.uptime}s</b><span>Uptime</span></div>
+    </div>
+    <a class="play" href="${esc(GAME_URL)}">PLAY GAME ▶</a>
+    <div class="url-box">
+      <code id="srv-url">${esc(serverUrl)}</code>
+      <button class="copy" onclick="navigator.clipboard?.writeText(document.getElementById('srv-url').textContent);this.textContent='COPIED'">COPY</button>
+    </div>
+    <p class="hint">Paste this server URL in <b>Online Multiplayer → SAVE SERVER</b> inside the game.<br>Health JSON: <a href="/health">/health</a></p>
+  </div>
+</body>
+</html>`;
+}
+
 const server = http.createServer((req, res) => {
-  const path = (req.url || '/').split('?')[0];
-  if (path === '/' || path === '/health') {
-    const body = JSON.stringify({
-      ok: true,
-      service: 'pixel-kombat-3-server',
-      rooms: rooms.size,
-      queue: quickQueue.length,
-      uptime: Math.round(process.uptime()),
-    });
+  const urlObj = new URL(req.url || '/', 'http://localhost');
+  const path = urlObj.pathname;
+  const stats = {
+    ok: true,
+    service: 'pixel-kombat-3-server',
+    rooms: rooms.size,
+    queue: quickQueue.length,
+    uptime: Math.round(process.uptime()),
+  };
+  if (path === '/health' || (path === '/' && urlObj.searchParams.get('json') === '1')) {
     res.writeHead(200, {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': CORS_ORIGIN,
     });
-    res.end(body);
+    res.end(JSON.stringify(stats));
+    return;
+  }
+  if (path === '/') {
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Access-Control-Allow-Origin': CORS_ORIGIN,
+    });
+    res.end(renderStatusPage(req, stats));
     return;
   }
   res.writeHead(404, { 'Content-Type': 'text/plain' });
