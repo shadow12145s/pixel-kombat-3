@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="PIXEL KOMBAT 3 — an original 2D pixel-art arcade fighting game with 12 fighters, 8 arenas and 4 modes.">
   <title>PIXEL KOMBAT 3</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script src="js/vendor/socket.io.min.js?v=9"></script>
 </head>
 <body>
@@ -381,21 +381,56 @@
     <!-- ===================================================== CREDITS -->
     <section id="screen-credits" class="screen" data-screen="credits">
       <div class="screen-head">
-        <button class="ghost-btn" data-action="credits-back">◀ <span data-i18n="back">BACK</span></button>
+        <button class="ghost-btn credits-back-top" data-action="credits-back">◀ <span data-i18n="back">BACK</span></button>
         <h2 class="screen-title" data-i18n="credits">CREDITS</h2>
         <div class="head-spacer"></div>
       </div>
       <div class="credits-body">
-        <div class="credits-logo">PIXEL <span>KOMBAT</span> 3</div>
-        <p class="credits-lead" data-i18n="creditsLead">An original, community-love letter to 90s arcade fighters. Every fighter, move, arena, sound, song and pixel is generated at runtime from original code — zero external assets, zero third-party art or audio.</p>
-        <div class="credits-grid">
-          <div class="credit-card"><h4 data-i18n="cDesign">GAME DESIGN &amp; CODE</h4><p>Original engine, combat, AI, UI and procedural pixel renderer built with HTML5 Canvas, ES Modules and Web Audio.</p></div>
-          <div class="credit-card"><h4 data-i18n="cArt">PIXEL ART</h4><p>12 original fighters and 8 arenas built procedurally at runtime with cached pixel layers.</p></div>
-          <div class="credit-card"><h4 data-i18n="cAudio">MUSIC &amp; SOUND</h4><p>14 original synthesized tracks and 40+ sound effects, generated live by Web Audio oscillators and filters.</p></div>
-          <div class="credit-card"><h4 data-i18n="cRoster">THE ROSTER</h4><p>Kaito · Rina · Bruiser · Sora · Mei · Dante · Kofi · Kurogane · Zara · Vex · Boris · Lyra</p></div>
+        <div class="credits-brand">
+          <div class="credits-logo">PIXEL <span>KOMBAT</span> 3</div>
+          <div class="credits-eyebrow">OFFICIAL GAME DEVELOPERS</div>
         </div>
-        <p class="credits-fine" data-i18n="creditsFine">No copyrighted characters, music, names or likenesses are used. Inspired by the golden age of arcade fighting games. Made for keyboards, touch screens and old Android phones.</p>
-        <button class="primary-btn" data-action="credits-back" data-i18n="back">BACK</button>
+
+        <div class="dev-cards" aria-label="Official Game Developers">
+          <article class="dev-card dev-shadow">
+            <div class="dev-glow"></div>
+            <div class="dev-emblem" aria-hidden="true">S</div>
+            <div class="dev-meta">
+              <div class="dev-name">SHADOW</div>
+              <div class="dev-role">Game Designer &amp; Developer</div>
+            </div>
+            <span class="dev-badge">OFFICIAL DEV</span>
+          </article>
+
+          <article class="dev-card dev-super">
+            <div class="dev-glow"></div>
+            <div class="dev-emblem" aria-hidden="true">★</div>
+            <div class="dev-meta">
+              <div class="dev-name">SUPER</div>
+              <div class="dev-role">Game Designer &amp; Developer</div>
+            </div>
+            <span class="dev-badge">OFFICIAL DEV</span>
+          </article>
+        </div>
+
+        <div class="contrib-panel">
+          <div class="contrib-title">CONTRIBUTIONS</div>
+          <ul class="contrib-grid">
+            <li>Game Design</li>
+            <li>Game Programming</li>
+            <li>Gameplay Development</li>
+            <li>UI/UX Design</li>
+            <li>Pixel Art &amp; Graphics</li>
+            <li>Character &amp; Arena Design</li>
+            <li>Combat System</li>
+            <li>Multiplayer Development</li>
+            <li>Music &amp; Sound Design</li>
+          </ul>
+        </div>
+
+        <div class="credits-footer">
+          <button class="primary-btn credits-back-btn" data-action="credits-back">◀ <span data-i18n="back">BACK</span></button>
+        </div>
       </div>
     </section>
 
