@@ -3,98 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#08060f">
+  <meta name="theme-color" content="#070514">
+  <meta name="description" content="PIXEL KOMBAT 3 — Premium Multi-Platform Arcade Launcher for Mobile, PC, and TV.">
   <title>PIXEL KOMBAT 3 — Select Your Edition</title>
-  <link rel="stylesheet" href="editions.css">
+  <link rel="stylesheet" href="editions.css?v=2">
 </head>
 <body>
-  <main class="selector-shell">
+  <!-- Lightweight CSS animated gradient + floating particles -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-gradient"></div>
+    <div class="bg-grid"></div>
+    <div class="particles">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <main class="launcher" role="main">
     <header class="brand">
-      <div class="logo-line">
+      <div class="brand-badge">ARCADE LAUNCHER · v1.0</div>
+      <div class="logo-line" aria-label="Pixel Kombat 3">
         <span class="logo-pixel">PIXEL</span>
         <span class="logo-kombat">KOMBAT</span>
         <span class="logo-three">3</span>
       </div>
       <h1 class="heading">SELECT YOUR EDITION</h1>
-      <p class="subheading">One game · One shared multiplayer server · Three dedicated platform experiences</p>
+      <p class="subheading">One gameplay system · One shared multiplayer server · Three independent platform experiences</p>
     </header>
 
-    <section class="cards" aria-label="Platform Editions">
-      <!-- CARD 1: MOBILE -->
-      <button class="edition-card mobile" data-edition="mobile" data-href="../mobile/" type="button">
-        <span class="badge">ORIGINAL · PROTECTED</span>
+    <section class="cards" role="group" aria-label="Platform Editions">
+      <!-- CARD 1: MOBILE EDITION (Neon Green) -->
+      <button class="edition-card mobile" data-edition="mobile" data-href="../mobile/" type="button" aria-label="Play Mobile Edition">
+        <div class="card-glow" aria-hidden="true"></div>
+        <span class="badge">ORIGINAL MOBILE — PROTECTED</span>
         <div class="icon-wrap" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="18" y="6" width="28" height="52" rx="6"/>
-            <line x1="28" y1="12" x2="36" y2="12"/>
-            <circle cx="32" cy="50" r="2.6" fill="currentColor" stroke="none"/>
-            <rect x="23" y="18" width="18" height="24" rx="2" fill="currentColor" opacity="0.16" stroke="none"/>
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="17" y="5" width="30" height="54" rx="7"/>
+            <rect x="22" y="13" width="20" height="33" rx="2.5" fill="currentColor" opacity="0.18" stroke="none"/>
+            <line x1="27" y1="9" x2="37" y2="9"/>
+            <circle cx="32" cy="52" r="2.4" fill="currentColor" stroke="none"/>
+            <path d="M27 29h10M32 24v10" opacity="0.85" stroke-width="2.2"/>
           </svg>
         </div>
         <div class="card-label">MOBILE</div>
-        <div class="card-sub">Touch Controls</div>
+        <div class="card-sub">Original Mobile Edition</div>
         <ul class="card-features">
-          <li>Original mobile interface</li>
-          <li>Sliding touch D-pad &amp; buttons</li>
-          <li>Auto fullscreen landscape</li>
-          <li>Cross-platform multiplayer</li>
+          <li>Original Touch Controls</li>
+          <li>Touch D-pad &amp; buttons</li>
+          <li>Mobile landscape gameplay</li>
+          <li>Existing mobile interface</li>
+          <li>Existing mobile multiplayer</li>
         </ul>
         <span class="cta">PLAY MOBILE ▶</span>
       </button>
 
-      <!-- CARD 2: PC -->
-      <button class="edition-card pc" data-edition="pc" data-href="../pc/" type="button">
-        <span class="badge pc-badge">DESKTOP EDITION</span>
+      <!-- CARD 2: PC EDITION (Electric Blue) -->
+      <button class="edition-card pc" data-edition="pc" data-href="../pc/" type="button" aria-label="Play PC Edition">
+        <div class="card-glow" aria-hidden="true"></div>
+        <span class="badge">DESKTOP EDITION</span>
         <div class="icon-wrap" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="6" y="10" width="52" height="34" rx="4"/>
-            <line x1="24" y1="54" x2="40" y2="54"/>
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="9" width="54" height="35" rx="4.5"/>
+            <rect x="10" y="14" width="44" height="25" rx="2" fill="currentColor" opacity="0.18" stroke="none"/>
             <line x1="32" y1="44" x2="32" y2="54"/>
-            <rect x="12" y="16" width="40" height="22" rx="2" fill="currentColor" opacity="0.16" stroke="none"/>
+            <line x1="21" y1="54" x2="43" y2="54"/>
+            <path d="M20 27h8l3-6 4 11 3-5h6" opacity="0.9" stroke-width="2.2"/>
           </svg>
         </div>
         <div class="card-label">PC</div>
-        <div class="card-sub">Keyboard &amp; Mouse</div>
+        <div class="card-sub">Desktop Edition</div>
         <ul class="card-features">
-          <li>Desktop-focused widescreen UI</li>
-          <li>Configurable key bindings</li>
-          <li>Optional gamepad support</li>
-          <li>Cross-platform multiplayer</li>
+          <li>Keyboard &amp; Mouse</li>
+          <li>PC-specific interface</li>
+          <li>Desktop-responsive layout</li>
+          <li>Configurable keyboard controls</li>
+          <li>Optional gamepad &amp; shared MP</li>
         </ul>
         <span class="cta">PLAY PC ▶</span>
       </button>
 
-      <!-- CARD 3: TV -->
-      <button class="edition-card tv" data-edition="tv" data-href="../tv/" type="button">
-        <span class="badge tv-badge">BIG SCREEN 16:9</span>
+      <!-- CARD 3: TV EDITION (Neon Purple) -->
+      <button class="edition-card tv" data-edition="tv" data-href="../tv/" type="button" aria-label="Play TV Edition">
+        <div class="card-glow" aria-hidden="true"></div>
+        <span class="badge">TELEVISION EDITION</span>
         <div class="icon-wrap" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="12" width="56" height="36" rx="4"/>
-            <line x1="20" y1="54" x2="44" y2="54"/>
-            <line x1="16" y1="48" x2="20" y2="54"/>
-            <line x1="48" y1="48" x2="44" y2="54"/>
-            <rect x="10" y="18" width="44" height="24" rx="2" fill="currentColor" opacity="0.16" stroke="none"/>
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="56" height="37" rx="5"/>
+            <rect x="9" y="16" width="46" height="27" rx="2.5" fill="currentColor" opacity="0.18" stroke="none"/>
+            <path d="M21 48l-4 7M43 48l4 7M15 55h34"/>
+            <circle cx="25" cy="30" r="3" fill="currentColor" opacity="0.9" stroke="none"/>
+            <circle cx="39" cy="30" r="3" fill="currentColor" opacity="0.9" stroke="none"/>
+            <path d="M29 30h6" opacity="0.85" stroke-width="2.2"/>
           </svg>
         </div>
         <div class="card-label">TV</div>
-        <div class="card-sub">Remote &amp; Game Controller</div>
+        <div class="card-sub">Television Edition</div>
         <ul class="card-features">
-          <li>Android / Google TV friendly</li>
-          <li>Full D-pad, OK &amp; Back remote</li>
-          <li>USB / Bluetooth Gamepad API</li>
-          <li>1080p / 4K safe-margin UI</li>
+          <li>Android TV &amp; Smart TV browser</li>
+          <li>Remote D-pad, OK &amp; Back</li>
+          <li>USB &amp; Bluetooth gamepads</li>
+          <li>1080p &amp; 4K safe-area UI</li>
+          <li>Shared cross-platform MP</li>
         </ul>
         <span class="cta">PLAY TV ▶</span>
       </button>
     </section>
 
-    <footer class="hint-bar">
-      <span>◀ ▶ Arrows / D-Pad to choose</span>
-      <span>·</span>
-      <span>Enter / OK or Tap to launch</span>
-      <span id="detected-hint" class="detected-hint"></span>
+    <footer class="launcher-foot">
+      <div class="foot-controls">
+        <span>◀ ▶ Navigate</span>
+        <span class="sep">·</span>
+        <span>Enter / OK / Tap to Launch</span>
+        <span class="sep">·</span>
+        <span id="detected-hint" class="detected-hint">Detecting device…</span>
+      </div>
+      <div class="foot-status">
+        <span id="mp-status" class="status-chip" data-status="checking">Multiplayer Server: Checking…</span>
+        <span id="pad-status" class="status-chip hidden"></span>
+      </div>
     </footer>
   </main>
-  <script type="module" src="editions.js"></script>
+
+  <div id="launcher-toast" class="launcher-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="editions.js?v=2"></script>
 </body>
 </html>
