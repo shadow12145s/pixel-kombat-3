@@ -488,7 +488,6 @@ export class UI {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
       if (code === 'Enter') {
         if (e.target.id === 'online-join-code') { e.preventDefault(); this._action('online-join-submit', e.target, e); }
-        else if (e.target.id === 'online-server-url') { e.preventDefault(); this._action('online-save-server', e.target, e); }
       } else if (code === 'Escape') {
         e.target.blur();
       }
