@@ -1,12 +1,23 @@
 // PIXEL KOMBAT 3 — online multiplayer client helper.
 // Uses the Socket.IO client global (`io`), which index.html loads from CDN.
-// Exposes window.NetOnline with: create(), join(code), quick(), setReady(v),
-// sendInput(p, input), on(event, cb), setUrl(url), getUrl(), getStatus(),
-// leave(), and DOM hooks (onMatch, onState, onMatchOver, onStatus).
-// Note: This repo contains the static client only; online play requires a
-// separate Socket.IO server implementing create/join/quick/ready/input events.
+// Exposes window.NetOnline with: create(), join(code), quick(), selectChar(char, stage),
+// setReady(v), toggleReady(), sendInput(p, input), sendState(snap), sendMatchOver(winner),
+// getRemoteInput(p), on(event, cb), setUrl(url), getUrl(), getStatus(), getCode(),
+// getPlayerIndex(), isReady(), leave(), and DOM hooks (onMatch, onState, onInput, onMatchOver, onStatus).
 (function (global) {
   const URL_KEY = 'pk3-net-server-v1';
+  const INPUT_KEYS = ['left', 'right', 'up', 'down', 'punch', 'kick', 'block', 'special'];
+
+  function emptyInput() {
+    return { left: false, right: false, up: false, down: false, punch: false, kick: false, block: false, special: false };
+  }
+
+  function sanitizeInput(raw) {
+    const out = emptyInput();
+    if (!raw || typeof raw !== 'object') return out;
+    for (const k of INPUT_KEYS) out[k] = !!raw[k];
+    return out;
+  }
 
   function normalizeUrl(raw) {
     const s = String(raw || '').trim();
@@ -38,6 +49,7 @@
     match: null,
     ready: false,
     playerIndex: 0,
+    remoteInputs: [emptyInput(), emptyInput()],
     handlers: Object.create(null), // event -> Set(cb)
   };
 
@@ -77,16 +89,34 @@
     }
   }
 
-  function syncRoomUI() {
-    const d = global.document;
-    if (!d) return;
-    const codeEl = d.getElementById('room-code');
+  function syncRoomUI(d) {
+    const doc = global.document;
+    if (!doc) return;
+    const codeEl = doc.getElementById('room-code');
     if (codeEl) codeEl.textContent = S.code || '------';
-    const readyBtn = d.querySelector('[data-action="room-ready"]');
+    const readyBtn = doc.querySelector('[data-action="room-ready"]');
     if (readyBtn) {
       readyBtn.classList.toggle('active', !!S.ready);
       readyBtn.textContent = S.ready ? 'READY ✓' : 'READY';
     }
+    const waitEl = doc.getElementById('room-waiting');
+    if (waitEl && d) {
+      if (d.players === 2) {
+        const otherReady = d.ready ? d.ready[1 - S.playerIndex] : false;
+        waitEl.textContent = otherReady
+          ? 'Opponent is READY! Press READY to start.'
+          : 'Opponent joined! Both press READY to fight.';
+      } else {
+        waitEl.textContent = 'Share this code with your opponent…';
+      }
+    }
+  }
+
+  function clearGameOnline() {
+    const g = global.__pk3 && global.__pk3.game;
+    if (g) g.online = null;
+    S.match = null;
+    S.remoteInputs = [emptyInput(), emptyInput()];
   }
 
   function ensureSocket() {
@@ -126,20 +156,19 @@
 
     socket.on('room', (d) => {
       if (!d) return;
-      if (d.kind === 'created' || d.kind === 'joined') {
-        S.code = d.code || null;
-        S.ready = false;
-        S.playerIndex = d.kind === 'created' ? 0 : (typeof d.player === 'number' ? d.player : 1);
-        const ui = global.__pk3 && global.__pk3.ui;
-        if (ui && ui.go && ui.currentScreen !== 'room') ui.go('room');
-        else if (ui && ui.showScreen) ui.showScreen('room');
-        syncRoomUI();
-        const waitEl = global.document && global.document.getElementById('room-waiting');
-        if (waitEl) {
-          waitEl.textContent = d.kind === 'created'
-            ? 'Share this code with your opponent…'
-            : 'Joined room! Press READY when set.';
+      if (d.kind === 'created' || d.kind === 'joined' || d.kind === 'updated') {
+        S.code = d.code || S.code;
+        if (typeof d.player === 'number') S.playerIndex = d.player;
+        if (Array.isArray(d.ready)) S.ready = !!d.ready[S.playerIndex];
+        if (d.kind === 'created' || d.kind === 'joined') {
+          const ui = global.__pk3 && global.__pk3.ui;
+          if (ui && ui.go && ui.currentScreen !== 'room') ui.go('room');
+          else if (ui && ui.showScreen) ui.showScreen('room');
         }
+        syncRoomUI(d);
+      } else if (d.kind === 'queued') {
+        setStatus('connected', 'Searching for quick match opponent…');
+        showToast('Searching for opponent…', 3.0);
       } else if (d.kind === 'full') {
         showToast('ROOM FULL');
       } else if (d.kind === 'notfound') {
@@ -149,8 +178,17 @@
 
     socket.on('match', (d) => {
       S.match = d;
+      S.remoteInputs = [emptyInput(), emptyInput()];
       mirrorMatch(d);
       if (global.NetOnline.onMatch) global.NetOnline.onMatch(d);
+    });
+
+    socket.on('input', (d) => {
+      if (!d || typeof d.p !== 'number') return;
+      const idx = d.p === 1 ? 1 : 0;
+      const clean = sanitizeInput(d.input);
+      S.remoteInputs[idx] = clean;
+      if (global.NetOnline.onInput) global.NetOnline.onInput(idx, clean);
     });
 
     socket.on('state', (snap) => {
@@ -158,12 +196,19 @@
       if (global.NetOnline.onState) global.NetOnline.onState(snap);
     });
 
+    socket.on('opponentLeft', () => {
+      clearGameOnline();
+      showToast('Opponent left the match', 3.2);
+    });
+
     socket.on('matchOver', (d) => {
+      clearGameOnline();
       if (global.NetOnline.onMatchOver) global.NetOnline.onMatchOver(d);
       showToast('MATCH OVER — ' + (d && d.winner !== undefined ? d.winner : '?'), 3.5);
     });
 
     socket.on('disconnect', (reason) => {
+      clearGameOnline();
       setStatus('offline', 'Disconnected' + (reason ? ' (' + reason + ')' : ''));
       showToast('DISCONNECTED');
     });
@@ -180,21 +225,38 @@
     return true;
   }
 
-  // Start the existing versus flow with the match's chosen fighters.
+  // Start the existing versus flow wired to online sync (host = P1 authoritative, guest = P2).
   function mirrorMatch(d) {
     const g = global.__pk3 && global.__pk3.game;
     if (!g || !d || !d.p1 || !d.p2) return;
+    const onlineCfg = {
+      active: true,
+      playerIndex: S.playerIndex,
+      code: d.code || S.code,
+      p1: d.p1.char,
+      p2: d.p2.char,
+      stage: d.stage || 'dojo',
+    };
     try {
-      g.startVersus(d.p1.char, d.p2.char, d.stage || 'dojo');
+      if (typeof g.startOnlineMatch === 'function') g.startOnlineMatch(onlineCfg);
+      else g.startVersus(d.p1.char, d.p2.char, d.stage || 'dojo');
       if (g.phase === 'vs') g.skipVS();
     } catch (e) { /* offline flow unavailable (tests) */ }
   }
 
-  // Apply a server state snapshot to the local game fighters.
+  // Apply an authoritative server/host state snapshot on the guest client.
   function applyOnlineState(snap) {
+    if (S.playerIndex === 0) return; // host is authoritative
     if (!snap || !snap.p1 || !snap.p2) return;
     const g = global.__pk3 && global.__pk3.game;
     if (!g || !g.fighters) return;
+    if (typeof snap.timer === 'number') g.timer = snap.timer;
+    if (typeof snap.round === 'number') g.round = snap.round;
+    if (Array.isArray(snap.roundsWon) && snap.roundsWon.length === 2) {
+      g.roundsWon[0] = snap.roundsWon[0];
+      g.roundsWon[1] = snap.roundsWon[1];
+    }
+    if (typeof snap.phase === 'string' && snap.phase !== 'vs') g.phase = snap.phase;
     for (const f of g.fighters) {
       const s = snap['p' + (f.playerIndex + 1)];
       if (!s) continue;
@@ -219,6 +281,10 @@
     getCode() { return S.code; },
     getPlayerIndex() { return S.playerIndex; },
     isReady() { return S.ready; },
+    getRemoteInput(p) {
+      const idx = p === 1 ? 1 : 0;
+      return sanitizeInput(S.remoteInputs[idx]);
+    },
     setUrl(raw) {
       const next = normalizeUrl(raw);
       if (next !== S.url) {
@@ -248,6 +314,9 @@
       if (!safeEmit('quick')) return null;
       return true;
     },
+    selectChar(char, stage) {
+      return safeEmit('select', { char, stage });
+    },
     setReady(v) {
       S.ready = v !== false;
       syncRoomUI();
@@ -258,7 +327,17 @@
     },
     sendInput(p, input) {
       if (!S.socket) return false;
-      S.socket.emit('input', { p: p === undefined ? S.playerIndex : p, input });
+      S.socket.emit('input', { p: p === undefined ? S.playerIndex : p, input: sanitizeInput(input) });
+      return true;
+    },
+    sendState(snap) {
+      if (!S.socket || S.playerIndex !== 0) return false;
+      S.socket.emit('state', snap);
+      return true;
+    },
+    sendMatchOver(winner) {
+      if (!S.socket || S.playerIndex !== 0) return false;
+      S.socket.emit('matchOver', { winner });
       return true;
     },
     on(event, cb) {
@@ -279,8 +358,8 @@
         try { S.socket.emit('leave', { code: S.code }); } catch (e) { /* ignore */ }
       }
       S.code = null;
-      S.match = null;
       S.ready = false;
+      clearGameOnline();
       syncRoomUI();
     },
     _alert(msg) { showToast(msg); },
@@ -290,9 +369,9 @@
         S.socket = null;
       }
       S.code = null;
-      S.match = null;
       S.ready = false;
       S.status = 'offline';
+      clearGameOnline();
       syncRoomUI();
     },
   };

@@ -681,7 +681,8 @@ export class UI {
   setInFight(flag) {
     if (this.game) this.game.inFight = !!flag;
     document.body.classList.toggle('in-fight', !!flag);
-    document.body.classList.toggle('mode-versus', !!flag && this.game.mode === 'versus');
+    const localSplit = !!(flag && this.game.mode === 'versus' && !(this.game.online && this.game.online.active));
+    document.body.classList.toggle('mode-versus', localSplit);
     this.setHudVisible(!!flag);
     this.syncTouchClass();
     if (!flag) { this.hideBanner(); $('vs-overlay')?.classList.add('hidden'); }

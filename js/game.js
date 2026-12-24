@@ -83,6 +83,10 @@ export class Game {
     this.frame = 0;
     this.renderScale = 1;
     this.onQualityChange = null;
+    this.online = null;
+    this._netStateTimer = 0;
+    this._netInputTimer = 0;
+    this._lastSentInput = '';
 
     this.applySettings();
     this.startAttract(true);
@@ -204,9 +208,24 @@ export class Game {
   }
 
   startVersus(p1, p2, stage) {
-    this.arcade = null; this.survival = null; this.run = this._newRun();
+    this.online = null; this.arcade = null; this.survival = null; this.run = this._newRun();
     const stageId = stage && getStageDef(stage).id ? stage : choice(STAGES).id;
     this.beginFight({ mode: 'versus', p1: getChar(p1).id, p2: getChar(p2).id, stage: stageId, roundsToWin: 2 });
+  }
+
+  startOnlineMatch(onlineCfg) {
+    this.arcade = null; this.survival = null; this.run = this._newRun();
+    this.online = { ...onlineCfg, active: true };
+    this._netStateTimer = 0; this._netInputTimer = 0; this._lastSentInput = '';
+    const stageId = onlineCfg.stage && getStageDef(onlineCfg.stage).id ? onlineCfg.stage : 'dojo';
+    this.beginFight({
+      mode: 'versus',
+      p1: getChar(onlineCfg.p1).id,
+      p2: getChar(onlineCfg.p2).id,
+      stage: stageId,
+      roundsToWin: 2,
+      online: this.online,
+    });
   }
 
   startPractice(p1, stage) {
@@ -296,7 +315,7 @@ export class Game {
 
     this.particles.clear();
     this.cam.snap(this.fighters);
-    this.controls.setMode(cfg.mode === 'versus' ? 'versus' : 'single');
+    this.controls.setMode(cfg.mode === 'versus' && !cfg.online ? 'versus' : 'single');
     this._setInFight(true);
     this.controls.reset();
     if (this.ui.currentScreen) this.ui.showScreen(null);
@@ -404,6 +423,10 @@ export class Game {
 
   quitToMenu() {
     this.paused = false;
+    if (this.online && this.online.active && typeof window !== 'undefined' && window.NetOnline) {
+      window.NetOnline.leave();
+    }
+    this.online = null;
     this.ui.navStack = [];
     this.ui.showScreen(null);
     this.startAttract(false);
@@ -490,6 +513,14 @@ export class Game {
         break;
       }
       case 'fight': {
+        this._syncOnlineTick(dt);
+        if (this.online && this.online.active && this.online.playerIndex === 1) {
+          // Guest mirrors host's authoritative state snapshots smoothly.
+          for (const f of this.fighters) { f.stateTime += dt; f.animTime += dt; }
+          this.particles.update(dt);
+          this.cam.update(dt, this.fighters);
+          break;
+        }
         this._simulate(dt);
         if (this.phase !== 'fight') break;
         if (this.mode !== 'practice') {
@@ -503,6 +534,13 @@ export class Game {
         break;
       }
       case 'ko': {
+        this._syncOnlineTick(dt);
+        if (this.online && this.online.active && this.online.playerIndex === 1) {
+          for (const f of this.fighters) { f.stateTime += dt; f.animTime += dt; }
+          this.particles.update(dt);
+          this.cam.update(dt, this.fighters);
+          break;
+        }
         this._updateKOPhase(dt);
         break;
       }
@@ -532,7 +570,54 @@ export class Game {
     return inp;
   }
 
+  _syncOnlineTick(dt) {
+    if (!this.online || !this.online.active || typeof window === 'undefined' || !window.NetOnline) return;
+    const net = window.NetOnline;
+    const myIdx = this.online.playerIndex === 1 ? 1 : 0;
+    if (this.phase === 'fight') {
+      const localIn = this.controls.snapshot(0);
+      const sig = (localIn.left ? 'L' : '') + (localIn.right ? 'R' : '') + (localIn.up ? 'U' : '') +
+        (localIn.down ? 'D' : '') + (localIn.punch ? 'P' : '') + (localIn.kick ? 'K' : '') +
+        (localIn.block ? 'B' : '') + (localIn.special ? 'S' : '');
+      this._netInputTimer += dt;
+      if (sig !== this._lastSentInput || this._netInputTimer >= 0.1) {
+        this._lastSentInput = sig;
+        this._netInputTimer = 0;
+        net.sendInput(myIdx, localIn);
+      }
+    }
+    if (myIdx === 0 && this.fighters.length === 2) {
+      this._netStateTimer += dt;
+      if (this._netStateTimer >= 0.05) {
+        this._netStateTimer = 0;
+        const pack = (f) => ({
+          x: Math.round(f.x * 10) / 10,
+          y: Math.round(f.y * 10) / 10,
+          health: Math.round(f.health * 10) / 10,
+          meter: Math.round(f.meter * 10) / 10,
+          state: f.state,
+          facing: f.facing,
+          combo: f.comboHits || 0,
+          maxCombo: f.maxCombo || 0,
+          blocking: !!f.blocking,
+          crouching: !!f.crouching,
+        });
+        net.sendState({
+          p1: pack(this.fighters[0]),
+          p2: pack(this.fighters[1]),
+          timer: Math.round(this.timer * 10) / 10,
+          round: this.round,
+          roundsWon: [this.roundsWon[0], this.roundsWon[1]],
+          phase: this.phase,
+        });
+      }
+    }
+  }
+
   _inputForSecond(dt) {
+    if (this.online && this.online.active && this.online.playerIndex === 0 && typeof window !== 'undefined' && window.NetOnline) {
+      return window.NetOnline.getRemoteInput(1);
+    }
     if (this.mode === 'versus') return this.controls.snapshot(1);
     if (this.mode === 'practice') return this._dummyInput(dt);
     return this.ais[1] ? this.ais[1].update(dt, this) : blankInput();
@@ -770,6 +855,10 @@ export class Game {
     this.ui.navStack = [];
 
     if (mode === 'versus') {
+      if (this.online && this.online.active && this.online.playerIndex === 0 && typeof window !== 'undefined' && window.NetOnline) {
+        window.NetOnline.sendMatchOver(winner === 0 ? p1Name : p2Name);
+      }
+      this.online = null;
       this.ui.showResults({
         kind: 'versus', winner, p1Name, p2Name, rounds,
         s1: { ...f1.stats }, s2: { ...f2.stats },

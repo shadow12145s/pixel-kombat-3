@@ -1,0 +1,17 @@
+{
+  "name": "pixel-kombat-3-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight Socket.IO matchmaking & relay server for PIXEL KOMBAT 3",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  }
+}
