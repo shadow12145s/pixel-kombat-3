@@ -667,4 +667,5 @@ body.mode-versus .pause-btn { top: 82px; }
 #room-ready-row .primary-btn.active { background: linear-gradient(180deg, #a4ffcf 0%, #2fd391 60%, #108a66 100%); border-color: #d8ffe9; color: #052016; }
 #room-ready-row .primary-btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.4); }
 .text-input { background: #14102a; border: 2px solid #3a2f63; color: #fff; padding: 8px 12px; font-size: 16px; letter-spacing: 4px; text-transform: uppercase; border-radius: 6px; outline: none; }
+.text-input.server-input { letter-spacing: 0.3px; text-transform: none; font-size: 13px; font-family: var(--mono); }
 .text-input:focus { border-color: var(--gold); }

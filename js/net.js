@@ -3,8 +3,8 @@
 // shareable ?room=CODE links, Ready + Fight buttons, real-time state/input sync,
 // automatic reconnection (clientId rejoin), connection status indicators, and offline errors.
 (function (global) {
-  // Production Render backend URL (set your exact https://...onrender.com URL here).
-  const DEFAULT_SERVER_URL = '';
+  // Production Render backend URL.
+  const DEFAULT_SERVER_URL = 'https://pixel-kombat-3-txte.onrender.com';
   const URL_KEY = 'pk3-net-server-v2';
   const CLIENT_ID_KEY = 'pk3-client-id-v1';
   const INPUT_KEYS = ['left', 'right', 'up', 'down', 'punch', 'kick', 'block', 'special'];
