@@ -5,7 +5,7 @@ import { CHARACTERS, getChar } from './fighters.js';
 import { STAGES, getStageDef } from './stages.js';
 import { drawPreview, renderPortrait } from './animation.js';
 import { t, MOVES, MECHANICS, MODES_HELP, DIFFICULTY_NOTES } from './i18n.js';
-import { CONTROL_HELP } from './controls.js';
+import { CONTROL_HELP } from './controls.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const ROMAN = ['', 'I', 'II', 'III'];
