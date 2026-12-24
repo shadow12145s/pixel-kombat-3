@@ -1,11 +1,11 @@
 // PIXEL KOMBAT 3 — bootstrap: persistence, audio, controls, UI, game and the fixed-step engine loop.
 import { Engine, VIEW_W, VIEW_H, clamp } from './engine.js';
-import { SaveSystem } from './save.js?v=8';
-import { AudioSystem } from './audio.js?v=8';
-import { Controls } from './controls.js?v=8';
-import { UI } from './ui.js?v=8';
-import { Game } from './game.js?v=8';
-import './net.js?v=8';
+import { SaveSystem } from './save.js?v=9';
+import { AudioSystem } from './audio.js?v=9';
+import { Controls } from './controls.js?v=9';
+import { UI } from './ui.js?v=9';
+import { Game } from './game.js?v=9';
+import './net.js?v=9';
 
 function checkPortraitLock(game) {
   const vv = window.visualViewport;
@@ -140,6 +140,11 @@ function boot() {
   // Expose for debugging and automated smoke tests.
   window.__pk3 = { game, ui, audio, controls, save, engine };
   engine.start();
+
+  // Automatically initialize Socket.IO connection to the production Render backend on load.
+  if (window.NetOnline && typeof window.NetOnline.connect === 'function') {
+    window.NetOnline.connect();
+  }
 
   // Auto-join shared invite links like ?room=AB12CD
   try {

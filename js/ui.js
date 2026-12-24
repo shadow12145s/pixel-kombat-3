@@ -5,7 +5,7 @@ import { CHARACTERS, getChar } from './fighters.js';
 import { STAGES, getStageDef } from './stages.js';
 import { drawPreview, renderPortrait } from './animation.js';
 import { t, MOVES, MECHANICS, MODES_HELP, DIFFICULTY_NOTES } from './i18n.js';
-import { CONTROL_HELP } from './controls.js?v=8';
+import { CONTROL_HELP } from './controls.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -153,18 +153,15 @@ export class UI {
 
   _syncOnlineUI() {
     if (!window.NetOnline) return;
-    const urlInput = $('online-server-url');
-    if (urlInput) urlInput.value = window.NetOnline.getUrl() || '';
     const st = window.NetOnline.getStatus();
-    const url = window.NetOnline.getUrl();
     const msg = window.NetOnline.getStatusMessage();
     const statusEl = $('online-status');
     if (statusEl) {
       statusEl.dataset.status = st;
-      statusEl.textContent = msg || (st === 'connected' ? 'Connected · Live' : url ? ('Server: ' + url + ' (' + st + ')') : 'Enter your Render backend URL to play online');
+      statusEl.textContent = msg || (st === 'connected' ? 'Connected' : st === 'connecting' ? 'Connecting…' : 'Disconnected');
     }
-    const srvBox = $('online-server-box');
-    if (srvBox && !url) srvBox.classList.remove('hidden');
+    const retryBtn = $('online-retry-btn');
+    if (retryBtn) retryBtn.classList.toggle('hidden', st === 'connected' || st === 'connecting');
   }
 
   _cycleRoomFighter(delta) {
@@ -628,21 +625,6 @@ export class UI {
       case 'room-char-next': this._cycleRoomFighter(1); break;
       case 'room-back': if (window.NetOnline) window.NetOnline.leave(); this.back(); break;
       case 'online-retry': if (window.NetOnline) { window.NetOnline.connect(); this._syncOnlineUI(); } break;
-      case 'online-toggle-server': {
-        const box = document.getElementById('online-server-box');
-        if (box) box.classList.toggle('hidden');
-        break;
-      }
-      case 'online-save-server': {
-        if (!window.NetOnline) break;
-        const inp = document.getElementById('online-server-url');
-        const saved = window.NetOnline.setUrl(inp ? inp.value : '');
-        if (saved) window.NetOnline.connect();
-        this._syncOnlineUI();
-        this.toast(saved ? 'Connecting to ' + saved : 'Server URL cleared', 2.4);
-        this.audio.play('menuSelect');
-        break;
-      }
       case 'room-fight': {
         if (!window.NetOnline) break;
         window.NetOnline.fight();

@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="PIXEL KOMBAT 3 — an original 2D pixel-art arcade fighting game with 12 fighters, 8 arenas and 4 modes.">
   <title>PIXEL KOMBAT 3</title>
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="js/vendor/socket.io.min.js?v=8"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="js/vendor/socket.io.min.js?v=9"></script>
 </head>
 <body>
 <div id="viewport">
@@ -407,15 +407,10 @@
         <div class="head-spacer"></div>
       </div>
       <div class="online-body">
-        <p class="online-lead" data-i18n="onlineLead">Real-time Socket.IO multiplayer — bundled locally (no external CDN). Create a room or join with a code/link.</p>
+        <p class="online-lead" data-i18n="onlineLead">Play 1v1 online with friends from any device — create a room or join with a code.</p>
         <div class="online-status-row">
-          <div id="online-status" class="online-status" data-status="offline">Checking server…</div>
-          <button class="chip-btn" data-action="online-retry">RETRY</button>
-          <button class="chip-btn" data-action="online-toggle-server">SERVER</button>
-        </div>
-        <div id="online-server-box" class="online-server-row hidden">
-          <input id="online-server-url" class="text-input server-input" type="url" placeholder="https://your-service.onrender.com" autocomplete="off" />
-          <button class="chip-btn share" data-action="online-save-server">SAVE</button>
+          <div id="online-status" class="online-status" data-status="connecting">Connecting…</div>
+          <button id="online-retry-btn" class="chip-btn hidden" data-action="online-retry">RETRY</button>
         </div>
         <div class="online-actions">
           <button class="primary-btn big" data-action="online-create"><span data-i18n="createRoom">CREATE ROOM</span></button>
@@ -501,6 +496,6 @@
 </div>
 
 <noscript>PIXEL KOMBAT 3 needs JavaScript enabled to run.</noscript>
-<script type="module" src="js/main.js?v=8"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

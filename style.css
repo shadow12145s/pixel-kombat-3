@@ -647,7 +647,13 @@ body.mode-versus .pause-btn { top: 82px; }
 }
 .online-status[data-status="connected"] { background: rgba(123, 241, 168, .18); border-color: var(--green); color: var(--green); }
 .online-status[data-status="connecting"], .online-status[data-status="reconnecting"] { background: rgba(255, 209, 102, .16); border-color: var(--gold); color: var(--gold); }
-.online-status[data-status="offline"], .online-status[data-status="error"] { background: rgba(255, 91, 122, .16); border-color: var(--red); color: #ff9aac; }
+.online-status[data-status="connecting"]::before, .online-status[data-status="reconnecting"]::before {
+  content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; vertical-align: -1px;
+  border: 2px solid rgba(255, 209, 102, .35); border-top-color: var(--gold); border-radius: 50%;
+  animation: pkSpin .75s linear infinite;
+}
+.online-status[data-status="disconnected"], .online-status[data-status="offline"], .online-status[data-status="error"] { background: rgba(255, 91, 122, .16); border-color: var(--red); color: #ff9aac; }
+@keyframes pkSpin { to { transform: rotate(360deg); } }
 #room-conn-status { margin-bottom: 10px; }
 .fight-btn { background: linear-gradient(180deg, #ff9aa8 0%, #ff3b52 55%, #b51734 100%) !important; border-color: #ffd6dc !important; color: #fff !important; box-shadow: 0 4px 0 #5e0d1d, 0 8px 20px rgba(255, 59, 82, .45) !important; }
 .online-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }

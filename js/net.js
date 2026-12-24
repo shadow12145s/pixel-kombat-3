@@ -3,9 +3,8 @@
 // shareable ?room=CODE links, Ready + Fight buttons, real-time state/input sync,
 // automatic reconnection (clientId rejoin), connection status indicators, and offline errors.
 (function (global) {
-  // Production Render backend URL.
-  const DEFAULT_SERVER_URL = 'https://pixel-kombat-3-txte.onrender.com';
-  const URL_KEY = 'pk3-net-server-v2';
+  // Production Render backend URL (automatic zero-config multiplayer).
+  const SERVER_URL = 'https://pixel-kombat-3-txte.onrender.com';
   const CLIENT_ID_KEY = 'pk3-client-id-v1';
   const INPUT_KEYS = ['left', 'right', 'up', 'down', 'punch', 'kick', 'block', 'special'];
 
@@ -20,52 +19,8 @@
     return out;
   }
 
-  function normalizeUrl(raw) {
-    const s = String(raw || '').trim();
-    if (!s) return '';
-    if (/^https?:\/\//i.test(s) || /^wss?:\/\//i.test(s)) return s.replace(/\/+$/, '');
-    const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?(?:\/|$)/i.test(s);
-    const proto = (global.location && global.location.protocol === 'https:' && !isLocal) ? 'https://' : 'http://';
-    return (proto + s).replace(/\/+$/, '');
-  }
-
-  function getClientId() {
-    try {
-      const store = global.sessionStorage || global.localStorage;
-      if (store) {
-        let id = store.getItem(CLIENT_ID_KEY);
-        if (!id) {
-          id = (global.crypto && global.crypto.randomUUID)
-            ? global.crypto.randomUUID()
-            : ('pk3-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
-          store.setItem(CLIENT_ID_KEY, id);
-        }
-        return id;
-      }
-    } catch (e) { /* storage unavailable */ }
-    return 'pk3-' + Math.random().toString(36).slice(2, 12);
-  }
-
-  function resolveInitialUrl() {
-    try {
-      const params = global.location && global.location.search ? new URLSearchParams(global.location.search) : null;
-      const fromQuery = params && params.get('server');
-      if (fromQuery) {
-        const clean = normalizeUrl(fromQuery);
-        if (clean && global.localStorage) global.localStorage.setItem(URL_KEY, clean);
-        return clean;
-      }
-    } catch (e) { /* ignore */ }
-    if (DEFAULT_SERVER_URL) return normalizeUrl(DEFAULT_SERVER_URL);
-    try {
-      const saved = global.localStorage && global.localStorage.getItem(URL_KEY);
-      if (saved) return normalizeUrl(saved);
-    } catch (e) { /* ignore */ }
-    const loc = global.location;
-    if (loc && (loc.hostname === 'localhost' || loc.hostname === '127.0.0.1')) {
-      return 'http://' + loc.hostname + ':8081';
-    }
-    return '';
+  function resolveServerUrl() {
+    return SERVER_URL;
   }
 
   function extractRoomCode(raw) {
@@ -87,12 +42,30 @@
     return (ui && ui.selectedArena) || 'dojo';
   }
 
+  function getClientId() {
+    try {
+      const store = global.sessionStorage || global.localStorage;
+      if (store) {
+        let id = store.getItem(CLIENT_ID_KEY);
+        if (!id) {
+          id = (global.crypto && global.crypto.randomUUID)
+            ? global.crypto.randomUUID()
+            : ('pk3-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+          store.setItem(CLIENT_ID_KEY, id);
+        }
+        return id;
+      }
+    } catch (e) { /* storage unavailable */ }
+    return 'pk3-' + Math.random().toString(36).slice(2, 12);
+  }
+
   const S = {
     socket: null,
-    url: resolveInitialUrl(),
+    url: resolveServerUrl(),
     clientId: getClientId(),
-    status: 'offline', // offline | connecting | connected | reconnecting | error
-    statusMsg: '',
+    status: 'connecting', // connecting | connected | disconnected | reconnecting | error
+    statusMsg: 'Connecting…',
+    coldStartTimer: null,
     code: null,
     playerIndex: 0,
     players: 0,
@@ -143,10 +116,25 @@
           el.dataset.status = status;
         }
       }
+      const retryBtn = doc.getElementById('online-retry-btn');
+      if (retryBtn) retryBtn.classList.toggle('hidden', status === 'connected' || status === 'connecting');
     }
     if (global.NetOnline && global.NetOnline.onStatus) {
       try { global.NetOnline.onStatus(status, S.statusMsg); } catch (e) { /* ignore */ }
     }
+  }
+
+  function clearColdStartTimer() {
+    if (S.coldStartTimer) { clearTimeout(S.coldStartTimer); S.coldStartTimer = null; }
+  }
+
+  function startColdStartHint() {
+    clearColdStartTimer();
+    S.coldStartTimer = setTimeout(() => {
+      if (S.status === 'connecting' || S.status === 'reconnecting') {
+        setStatus('connecting', 'Waking server (Render cold start)…');
+      }
+    }, 3500);
   }
 
   function syncRoomUI(extraMsg) {
@@ -276,66 +264,76 @@
 
   function ensureSocket() {
     if (typeof global.io === 'undefined') {
-      setStatus('error', 'Bundled Socket.IO client missing (reload page)');
-      showToast('Socket.IO client bundle missing — hard refresh page', 3.5);
-      return null;
-    }
-    if (!S.url) {
-      setStatus('error', 'Server URL missing — enter your Render backend URL');
-      showToast('Enter your Render backend URL in Server Settings', 3.5);
-      const box = global.document && global.document.getElementById('online-server-box');
-      if (box) box.classList.remove('hidden');
+      setStatus('error', 'Disconnected — Socket.IO bundle missing');
+      showToast('Socket.IO client bundle missing — refresh page', 3.5);
       return null;
     }
     if (S.socket) {
-      if (!S.socket.connected) S.socket.connect();
+      if (!S.socket.connected) {
+        setStatus('connecting', 'Connecting…');
+        startColdStartHint();
+        S.socket.connect();
+      }
       return S.socket;
     }
 
-    setStatus('connecting', 'Connecting to server…');
+    setStatus('connecting', 'Connecting…');
+    startColdStartHint();
+    // Warm up Render free-tier service in parallel with Socket.IO handshake.
+    if (typeof global.fetch === 'function') {
+      try { global.fetch(S.url + '/health', { mode: 'cors', cache: 'no-store' }).catch(() => {}); } catch (e) { /* ignore */ }
+    }
+
     const socket = global.io(S.url, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 8,
+      reconnectionAttempts: 12,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 4000,
-      timeout: 12000,
+      timeout: 20000,
     });
     S.socket = socket;
 
     socket.on('connect', () => {
-      setStatus('connected', 'Connected · Live');
+      clearColdStartTimer();
+      setStatus('connected', 'Connected');
       if (S.code) {
         socket.emit('rejoin', { code: S.code, clientId: S.clientId });
       }
       flushPendingAction(socket);
     });
 
-    socket.on('connect_error', (err) => {
-      const reason = err && err.message ? err.message : 'unreachable';
-      setStatus('error', 'Server offline or unreachable (' + reason + ')');
-      showToast('Multiplayer server is offline or waking up (Render). Try again.', 3.6);
+    socket.on('connect_error', () => {
+      if (S.status === 'connecting') {
+        setStatus('reconnecting', 'Waking server — retrying…');
+      } else {
+        setStatus('disconnected', 'Disconnected — retrying…');
+      }
     });
 
     socket.io.on('reconnect_attempt', (attempt) => {
-      setStatus('reconnecting', 'Reconnecting… (attempt ' + attempt + ')');
+      setStatus('reconnecting', 'Connecting… (retry ' + attempt + ')');
     });
 
     socket.io.on('reconnect_failed', () => {
-      setStatus('error', 'Server offline — could not reconnect');
-      showToast('Server offline. Tap Retry when backend is online.', 3.6);
+      clearColdStartTimer();
+      setStatus('disconnected', 'Disconnected — tap Retry');
+      showToast('Server is waking up or unreachable. Tap RETRY.', 3.6);
     });
 
     socket.io.on('reconnect', () => {
-      setStatus('connected', 'Reconnected · Live');
+      clearColdStartTimer();
+      setStatus('connected', 'Connected');
       if (S.code) socket.emit('rejoin', { code: S.code, clientId: S.clientId });
     });
 
     socket.on('disconnect', (reason) => {
+      clearColdStartTimer();
       if (reason === 'io client disconnect') {
-        setStatus('offline', 'Disconnected');
+        setStatus('disconnected', 'Disconnected');
       } else {
-        setStatus('reconnecting', 'Connection lost — reconnecting…');
+        setStatus('reconnecting', 'Disconnected — reconnecting…');
+        startColdStartHint();
       }
     });
 
@@ -423,7 +421,7 @@
   }
 
   const api = {
-    get defaultUrl() { return DEFAULT_SERVER_URL; },
+    get defaultUrl() { return SERVER_URL; },
     getUrl() { return S.url; },
     getStatus() { return S.status; },
     getStatusMessage() { return S.statusMsg; },
@@ -441,22 +439,6 @@
     getRemoteInput(p) {
       const idx = p === 1 ? 1 : 0;
       return sanitizeInput(S.remoteInputs[idx]);
-    },
-    setUrl(raw) {
-      const next = normalizeUrl(raw);
-      if (next !== S.url) {
-        api._disconnect();
-        S.url = next;
-        try {
-          if (global.localStorage) {
-            if (next) global.localStorage.setItem(URL_KEY, next);
-            else global.localStorage.removeItem(URL_KEY);
-          }
-        } catch (e) { /* ignore */ }
-      }
-      if (!next) setStatus('error', 'Server URL missing — enter your Render backend URL');
-      else setStatus('offline', 'Server ready: ' + next);
-      return S.url;
     },
     connect() {
       return !!ensureSocket();
