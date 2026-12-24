@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06040d">
+  <title>PIXEL KOMBAT 3 — TV Edition</title>
+  <link rel="stylesheet" href="tv.css">
+  <script src="../js/vendor/socket.io.min.js?v=9"></script>
+</head>
+<body>
+  <div id="tv-root">
+    <canvas id="game" width="960" height="540" aria-label="Pixel Kombat 3 TV canvas"></canvas>
+
+    <!-- TV IN-FIGHT HUD (overscan-safe, extra large for couch viewing) -->
+    <div id="tv-hud" class="tv-hud hidden" aria-hidden="true">
+      <div class="tv-hud-top">
+        <div class="tv-side p1">
+          <div class="tv-meta"><span class="tag p1-tag">P1</span><b id="p1-name">KAITO</b></div>
+          <div class="tv-hp"><div id="p1-health" class="tv-hp-fill"></div></div>
+          <div class="tv-sub-row"><span>SPECIAL</span><div class="tv-meter"><div id="p1-meter" class="tv-meter-fill"></div></div><div id="p1-pips" class="tv-pips"><i></i><i></i></div></div>
+        </div>
+        <div class="tv-mid">
+          <div id="round-label" class="tv-round">ROUND 1</div>
+          <div id="timer" class="tv-timer">60</div>
+          <div id="mode-label" class="tv-mode">ARCADE</div>
+        </div>
+        <div class="tv-side p2">
+          <div class="tv-meta right"><b id="p2-name">RINA</b><span class="tag p2-tag" id="p2-tag">CPU</span></div>
+          <div class="tv-hp"><div id="p2-health" class="tv-hp-fill"></div></div>
+          <div class="tv-sub-row right"><div id="p2-pips" class="tv-pips right"><i></i><i></i></div><div class="tv-meter"><div id="p2-meter" class="tv-meter-fill"></div></div><span>SPECIAL</span></div>
+        </div>
+      </div>
+      <div id="combo-p1" class="tv-combo p1"></div>
+      <div id="combo-p2" class="tv-combo p2"></div>
+      <div id="banner" class="tv-banner" aria-live="polite"></div>
+      <div class="tv-hud-foot">D-Pad / Stick: Move · A/OK: Punch · B: Kick · LB: Block · RB: Special · Back: Pause</div>
+    </div>
+
+    <!-- VS SPLASH -->
+    <div id="vs-overlay" class="tv-vs hidden">
+      <div class="tv-vs-side"><span id="vs-p1-tag" class="tag p1-tag">P1</span><canvas id="vs-p1" width="180" height="200"></canvas><b id="vs-p1-name">KAITO</b></div>
+      <div class="tv-vs-mid"><div class="tv-vs-word">VS</div><div id="vs-stage">SHIRANUI DOJO</div><div id="vs-round">ROUND 1</div></div>
+      <div class="tv-vs-side"><span id="vs-p2-tag" class="tag p2-tag">CPU</span><canvas id="vs-p2" width="180" height="200"></canvas><b id="vs-p2-name">RINA</b></div>
+    </div>
+
+    <!-- TV MAIN MENU -->
+    <section id="screen-menu" class="tv-screen active" data-screen="menu">
+      <div class="tv-safe">
+        <header class="tv-header">
+          <div>
+            <span class="tv-pill">TV EDITION · REMOTE &amp; GAMEPAD</span>
+            <h1 class="tv-logo">PIXEL <span>KOMBAT</span> <em>3</em></h1>
+          </div>
+          <div class="tv-status-badges">
+            <div class="tv-badge" id="tv-pad-badge">🎮 Controller: Checking…</div>
+            <div class="tv-badge" id="tv-net-badge">🌐 Online: Connecting…</div>
+          </div>
+        </header>
+        <div id="tv-compat-warn" class="tv-warn hidden"></div>
+        <nav class="tv-menu-grid">
+          <button class="tv-btn primary" data-action="menu-start">▶ PLAY ARCADE</button>
+          <button class="tv-btn" data-action="menu-online">🌐 ONLINE MULTIPLAYER</button>
+          <button class="tv-btn" data-action="menu-mode" data-mode="versus">⚔ LOCAL 2P VERSUS</button>
+          <button class="tv-btn" data-action="menu-mode" data-mode="survival">🔥 SURVIVAL</button>
+          <button class="tv-btn" data-action="menu-mode" data-mode="practice">🎯 PRACTICE</button>
+          <button class="tv-btn" data-action="menu-select">🥋 FIGHTERS</button>
+          <button class="tv-btn" data-action="menu-settings">⚙ TV &amp; CONTROLLER</button>
+          <button class="tv-btn" data-action="goto-editions">⇄ SWITCH EDITION</button>
+        </nav>
+        <footer class="tv-hint">▲ ▼ ◀ ▶ Remote / D-Pad to Move &nbsp;·&nbsp; OK / Enter to Select &nbsp;·&nbsp; Back to Return</footer>
+      </div>
+    </section>
+
+    <!-- TV MODE SELECT -->
+    <section id="screen-mode" class="tv-screen" data-screen="mode">
+      <div class="tv-safe">
+        <div class="tv-head">
+          <button class="tv-chip" data-action="back">◀ BACK</button>
+          <h2>SELECT MODE &amp; ARENA</h2>
+          <span class="tv-spacer"></span>
+        </div>
+        <div id="mode-grid" class="tv-mode-grid">
+          <button class="tv-card" data-mode="arcade"><b>ARCADE</b><span>6-Fight Ladder</span></button>
+          <button class="tv-card" data-mode="versus"><b>VERSUS</b><span>2 Controllers</span></button>
+          <button class="tv-card" data-mode="practice"><b>PRACTICE</b><span>Training Room</span></button>
+          <button class="tv-card" data-mode="survival"><b>SURVIVAL</b><span>Endless Mode</span></button>
+        </div>
+        <div id="mode-arena" class="tv-arena-row"></div>
+        <div class="tv-foot">
+          <button class="tv-btn primary wide" data-action="mode-continue">CHOOSE FIGHTER ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV CHARACTER SELECT -->
+    <section id="screen-select" class="tv-screen" data-screen="select">
+      <div class="tv-safe">
+        <div class="tv-head">
+          <button class="tv-chip" data-action="select-back">◀ BACK</button>
+          <h2>CHOOSE FIGHTER</h2>
+          <span id="select-turn" class="tv-turn">P1</span>
+        </div>
+        <div class="tv-select-body">
+          <div class="tv-preview-box">
+            <canvas id="select-preview" width="260" height="240"></canvas>
+            <b id="sel-name">KAITO</b>
+            <span id="sel-title">The Rising Phoenix</span>
+          </div>
+          <div id="select-grid" class="tv-char-grid"></div>
+        </div>
+        <div class="tv-foot">
+          <button class="tv-btn primary wide" data-action="select-confirm">LOCK IN (OK)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV SETTINGS & CONTROLLER -->
+    <section id="screen-settings" class="tv-screen" data-screen="settings">
+      <div class="tv-safe">
+        <div class="tv-head">
+          <button class="tv-chip" data-action="back">◀ BACK</button>
+          <h2>TV &amp; CONTROLLER SETTINGS</h2>
+          <span class="tv-spacer"></span>
+        </div>
+        <div class="tv-settings-grid">
+          <button class="tv-card" data-action="toggle-mute"><b>AUDIO</b><span id="tv-mute-val">SOUND ON</span></button>
+          <button class="tv-card" data-action="cycle-quality"><b>QUALITY</b><span id="tv-qual-val">MEDIUM</span></button>
+          <button class="tv-card" data-action="cycle-difficulty"><b>DIFFICULTY</b><span id="tv-diff-val">NORMAL</span></button>
+          <button class="tv-card" data-action="fullscreen"><b>FULLSCREEN</b><span>16:9 BIG SCREEN</span></button>
+        </div>
+        <div class="tv-panel">
+          <h3>GAMEPAD BUTTON MAPPING (PRESS OK ON AN ACTION TO REMAP)</h3>
+          <div id="tv-map-row" class="tv-map-row"></div>
+          <button class="tv-chip" data-action="reset-pad">RESET GAMEPAD DEFAULTS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV ONLINE MULTIPLAYER -->
+    <section id="screen-online" class="tv-screen" data-screen="online">
+      <div class="tv-safe">
+        <div class="tv-head">
+          <button class="tv-chip" data-action="back">◀ BACK</button>
+          <h2>ONLINE MULTIPLAYER</h2>
+          <span id="online-status" class="tv-badge" data-status="connecting">Connecting…</span>
+        </div>
+        <div class="tv-center-box">
+          <p class="tv-lead">Cross-platform battles against Mobile, PC, and TV players on the same Render server.</p>
+          <div class="tv-btn-pair">
+            <button class="tv-btn primary" data-action="online-create">CREATE ROOM</button>
+            <button class="tv-btn" data-action="online-join-toggle">JOIN WITH CODE</button>
+            <button id="online-retry-btn" class="tv-chip hidden" data-action="online-retry">RETRY</button>
+          </div>
+          <div id="online-join-box" class="tv-join-box hidden">
+            <input id="online-join-code" class="tv-input" placeholder="6-CHAR CODE" maxlength="120" autocomplete="off">
+            <button class="tv-btn primary" data-action="online-join-submit">JOIN</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV ONLINE ROOM -->
+    <section id="screen-room" class="tv-screen" data-screen="room">
+      <div class="tv-safe">
+        <div class="tv-head">
+          <button class="tv-chip" data-action="room-back">◀ LEAVE</button>
+          <h2>PRIVATE ROOM</h2>
+          <span id="room-conn-status" class="tv-badge" data-status="connecting">Connecting…</span>
+        </div>
+        <div class="tv-center-box">
+          <div class="tv-room-code">CODE: <b id="room-code">------</b></div>
+          <div class="tv-vs-pair">
+            <div><span class="tag p1-tag">YOU</span><br><b id="room-my-char">KAITO</b><br><button class="tv-chip" data-action="room-char-next">CHANGE FIGHTER ▶</button></div>
+            <div class="tv-vs-big">VS</div>
+            <div><span class="tag p2-tag">FRIEND</span><br><b id="room-opp-char">—</b></div>
+          </div>
+          <p id="room-waiting" class="tv-lead">Share this room code with your friend…</p>
+          <div class="tv-btn-pair">
+            <button class="tv-btn primary" data-action="room-ready">READY</button>
+            <button class="tv-btn danger hidden" data-action="room-fight" disabled>FIGHT!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV PAUSE -->
+    <section id="screen-pause" class="tv-screen modal" data-screen="pause">
+      <div class="tv-center-box small">
+        <h2>PAUSED</h2>
+        <div class="tv-stack">
+          <button class="tv-btn primary" data-action="pause-resume">RESUME</button>
+          <button class="tv-btn" data-action="pause-restart">RESTART FIGHT</button>
+          <button class="tv-btn" data-action="pause-quit">QUIT TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV RESULTS -->
+    <section id="screen-results" class="tv-screen modal" data-screen="results">
+      <div id="results-card" class="tv-center-box"></div>
+    </section>
+
+    <div id="toast" class="tv-toast"></div>
+  </div>
+  <script type="module" src="tvMain.js"></script>
+</body>
+</html>

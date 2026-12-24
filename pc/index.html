@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07050f">
+  <title>PIXEL KOMBAT 3 — PC Edition</title>
+  <link rel="stylesheet" href="pc.css">
+  <script src="../js/vendor/socket.io.min.js?v=9"></script>
+</head>
+<body>
+  <div id="pc-root">
+    <!-- Live background / fight canvas -->
+    <canvas id="game" width="960" height="540" aria-label="Pixel Kombat 3 PC canvas"></canvas>
+
+    <!-- IN-FIGHT HUD -->
+    <div id="pc-hud" class="pc-hud hidden" aria-hidden="true">
+      <div class="hud-bar">
+        <div class="hud-side p1">
+          <div class="hud-meta"><span class="tag p1-tag" id="p1-tag">P1</span><b id="p1-name">KAITO</b></div>
+          <div class="hp-track"><div id="p1-health" class="hp-fill"></div></div>
+          <div class="meter-row"><span>SP</span><div class="meter-track"><div id="p1-meter" class="meter-fill"></div></div><div id="p1-pips" class="pips"><i></i><i></i></div></div>
+        </div>
+        <div class="hud-mid">
+          <div id="round-label" class="round-label">ROUND 1</div>
+          <div id="timer" class="timer">60</div>
+          <div id="mode-label" class="mode-label">ARCADE</div>
+        </div>
+        <div class="hud-side p2">
+          <div class="hud-meta right"><b id="p2-name">RINA</b><span class="tag p2-tag" id="p2-tag">CPU</span></div>
+          <div class="hp-track"><div id="p2-health" class="hp-fill"></div></div>
+          <div class="meter-row right"><div id="p2-pips" class="pips right"><i></i><i></i></div><div class="meter-track"><div id="p2-meter" class="meter-fill"></div></div><span>SP</span></div>
+        </div>
+      </div>
+
+      <div id="combo-p1" class="combo p1"></div>
+      <div id="combo-p2" class="combo p2"></div>
+      <div id="banner" class="banner" aria-live="polite"></div>
+
+      <div id="practice-panel" class="practice-panel hidden">
+        <button id="pp-dummy" class="chip-btn" data-action="dummy-cycle">DUMMY: STAND</button>
+        <button class="chip-btn" data-action="practice-reset">RESET (R)</button>
+        <span class="pp-stat">COMBO <b id="pp-combo">0</b> · DMG <b id="pp-dmg">0</b></span>
+      </div>
+
+      <div class="hud-corner-actions">
+        <span id="pc-key-hint" class="hud-hint">WASD / Arrows · J/Z Punch · K/X Kick · L/C Block · I/V Special · Esc Pause</span>
+        <button class="chip-btn" data-action="fullscreen">FULLSCREEN</button>
+        <button class="chip-btn" data-action="pause">PAUSE (ESC)</button>
+      </div>
+    </div>
+
+    <!-- VS OVERLAY -->
+    <div id="vs-overlay" class="vs-overlay hidden">
+      <div class="vs-side"><span id="vs-p1-tag" class="tag p1-tag">P1</span><canvas id="vs-p1" width="160" height="180"></canvas><b id="vs-p1-name">KAITO</b></div>
+      <div class="vs-mid"><div class="vs-word">VS</div><div id="vs-stage">SHIRANUI DOJO</div><div id="vs-round">ROUND 1</div><small>Click or press any key</small></div>
+      <div class="vs-side"><span id="vs-p2-tag" class="tag p2-tag">CPU</span><canvas id="vs-p2" width="160" height="180"></canvas><b id="vs-p2-name">RINA</b></div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <section id="screen-menu" class="screen active" data-screen="menu">
+      <div class="pc-menu-layout">
+        <div class="pc-menu-left">
+          <div class="pc-edition-pill">PC EDITION · KEYBOARD &amp; MOUSE</div>
+          <div class="logo">
+            <span class="l-top">PIXEL</span>
+            <span class="l-mid">KOMBAT <em>3</em></span>
+          </div>
+          <nav class="menu-nav">
+            <button class="btn primary" data-action="menu-start">PLAY ARCADE</button>
+            <button class="btn" data-action="menu-mode" data-mode="arcade">ARCADE LADDER</button>
+            <button class="btn" data-action="menu-mode" data-mode="versus">LOCAL VERSUS (2P)</button>
+            <button class="btn" data-action="menu-mode" data-mode="practice">PRACTICE LAB</button>
+            <button class="btn" data-action="menu-mode" data-mode="survival">SURVIVAL GAUNTLET</button>
+            <button class="btn accent" data-action="menu-online">ONLINE MULTIPLAYER</button>
+            <div class="btn-row">
+              <button class="btn sm" data-action="menu-select">ROSTER</button>
+              <button class="btn sm" data-action="menu-settings">SETTINGS &amp; KEYS</button>
+              <button class="btn sm" data-action="fullscreen">FULLSCREEN</button>
+              <a class="btn sm link-btn" href="../editions/">EDITIONS</a>
+            </div>
+          </nav>
+        </div>
+        <aside class="pc-menu-right">
+          <div class="panel">
+            <h3>RECORD</h3>
+            <div class="kv"><span>Arcade Clears</span><b id="pc-clears">0</b></div>
+            <div class="kv"><span>Survival Best</span><b id="pc-survival">0</b></div>
+            <div class="kv"><span>Favorite</span><b id="pc-fav">KAITO</b></div>
+            <div class="kv"><span>Boss</span><b id="pc-boss">LOCKED</b></div>
+          </div>
+          <div class="panel">
+            <h3>SYSTEM</h3>
+            <div class="kv"><span>Online</span><b id="menu-net-status">Connecting…</b></div>
+            <div class="kv"><span>Gamepad</span><b id="menu-pad-status">None</b></div>
+            <div class="kv"><span>Display</span><b id="menu-res-status">960×540</b></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MODE & ARENA SELECT -->
+    <section id="screen-mode" class="screen" data-screen="mode">
+      <div class="screen-head">
+        <button class="ghost-btn" data-action="back">◀ BACK</button>
+        <h2>SELECT MODE</h2>
+        <span class="spacer"></span>
+      </div>
+      <div id="mode-grid" class="mode-grid">
+        <button class="mode-card" data-mode="arcade"><b>ARCADE</b><span>6-fight ladder ending with KUROGANE</span></button>
+        <button class="mode-card" data-mode="versus"><b>VERSUS</b><span>Local 2-player keyboard duel</span></button>
+        <button class="mode-card" data-mode="practice"><b>PRACTICE</b><span>Infinite HP, combo stats &amp; dummy AI</span></button>
+        <button class="mode-card" data-mode="survival"><b>SURVIVAL</b><span>One health bar, endless challengers</span></button>
+      </div>
+      <div class="mode-opts">
+        <div class="opt"><label>DIFFICULTY</label><div id="mode-diff" class="seg"></div></div>
+        <div class="opt"><label>ARENA</label><div id="mode-arena" class="seg wrap"></div></div>
+      </div>
+      <div class="screen-foot">
+        <div id="mode-detail" class="note"></div>
+        <button class="btn primary" data-action="mode-continue">SELECT FIGHTER ▶</button>
+      </div>
+    </section>
+
+    <!-- CHARACTER SELECT -->
+    <section id="screen-select" class="screen" data-screen="select">
+      <div class="screen-head">
+        <button class="ghost-btn" data-action="select-back">◀ BACK</button>
+        <h2>CHOOSE FIGHTER</h2>
+        <span id="select-turn" class="turn-pill">P1</span>
+      </div>
+      <div class="select-layout">
+        <div class="select-preview-col">
+          <canvas id="select-preview" width="240" height="220"></canvas>
+          <div class="sel-info">
+            <h3 id="sel-name">KAITO</h3>
+            <div id="sel-title" class="sel-sub">The Rising Phoenix</div>
+            <p id="sel-desc"></p>
+            <div id="sel-stats" class="stats-grid"></div>
+            <div id="sel-special" class="sp-box"></div>
+          </div>
+        </div>
+        <div class="select-grid-col">
+          <div id="select-grid" class="char-grid"></div>
+          <div class="select-actions">
+            <button class="ghost-btn" data-action="select-random">RANDOM (R)</button>
+            <button class="btn primary" data-action="select-confirm">LOCK IN (ENTER)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS & KEY BINDINGS -->
+    <section id="screen-settings" class="screen" data-screen="settings">
+      <div class="screen-head">
+        <button class="ghost-btn" data-action="back">◀ BACK</button>
+        <h2>PC SETTINGS &amp; KEY BINDINGS</h2>
+        <span class="spacer"></span>
+      </div>
+      <div class="settings-layout">
+        <div class="panel">
+          <h3>DISPLAY &amp; AUDIO</h3>
+          <div class="set-row"><span>Music Volume</span><input id="set-music" type="range" min="0" max="100"><b id="set-music-val">55</b></div>
+          <div class="set-row"><span>SFX Volume</span><input id="set-sfx" type="range" min="0" max="100"><b id="set-sfx-val">80</b></div>
+          <div class="set-row"><span>Mute All</span><button id="set-mute" class="chip-btn" data-action="toggle-mute">OFF</button></div>
+          <div class="set-row"><span>Quality</span><div id="set-quality" class="seg"></div></div>
+          <div class="set-row"><span>Language</span><div id="set-lang" class="seg"></div></div>
+          <div class="set-row"><span>Display</span><button class="chip-btn" data-action="fullscreen">TOGGLE FULLSCREEN</button></div>
+          <div class="set-row"><span>FPS</span><b id="set-fps">60</b></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head-row">
+            <h3>P1 KEY BINDINGS</h3>
+            <button class="chip-btn" data-action="reset-keys">RESET DEFAULTS</button>
+          </div>
+          <div id="keybind-list" class="keybind-list"></div>
+          <small class="muted">Click any key button, then press a new keyboard key to rebind. Space can also be used for Jump.</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONLINE MULTIPLAYER -->
+    <section id="screen-online" class="screen" data-screen="online">
+      <div class="screen-head">
+        <button class="ghost-btn" data-action="back">◀ BACK</button>
+        <h2>ONLINE MULTIPLAYER (CROSS-PLATFORM)</h2>
+        <span class="spacer"></span>
+      </div>
+      <div class="center-card">
+        <p class="lead">Play against Mobile, PC, or TV players using the shared authoritative Socket.IO server.</p>
+        <div class="status-row">
+          <span id="online-status" class="status-pill" data-status="connecting">Connecting…</span>
+          <button id="online-retry-btn" class="chip-btn hidden" data-action="online-retry">RETRY</button>
+        </div>
+        <div class="online-btns">
+          <button class="btn primary" data-action="online-create">CREATE ROOM</button>
+          <button class="btn" data-action="online-join-toggle">JOIN ROOM</button>
+        </div>
+        <div id="online-join-box" class="join-box hidden">
+          <input id="online-join-code" class="text-input" placeholder="CODE OR INVITE LINK" maxlength="120" autocomplete="off">
+          <button class="btn primary" data-action="online-join-submit">JOIN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONLINE ROOM -->
+    <section id="screen-room" class="screen" data-screen="room">
+      <div class="screen-head">
+        <button class="ghost-btn" data-action="room-back">◀ LEAVE</button>
+        <h2>PRIVATE ROOM</h2>
+        <span id="room-conn-status" class="status-pill" data-status="connecting">Connecting…</span>
+      </div>
+      <div class="center-card">
+        <div class="room-code-row">
+          <span>CODE:</span>
+          <b id="room-code">------</b>
+          <button class="chip-btn" data-action="room-copy">COPY</button>
+          <button class="chip-btn" data-action="room-share">COPY LINK</button>
+        </div>
+        <div class="room-vs-row">
+          <div class="rf-card">
+            <span class="tag p1-tag">YOU</span>
+            <div class="rf-pick">
+              <button class="chip-btn" data-action="room-char-prev">◀</button>
+              <b id="room-my-char">KAITO</b>
+              <button class="chip-btn" data-action="room-char-next">▶</button>
+            </div>
+          </div>
+          <span class="vs-small">VS</span>
+          <div class="rf-card">
+            <span class="tag p2-tag">OPPONENT</span>
+            <b id="room-opp-char">—</b>
+          </div>
+        </div>
+        <p id="room-waiting" class="lead">Share the code or link with your friend…</p>
+        <div class="online-btns">
+          <button class="btn primary" data-action="room-ready">READY</button>
+          <button class="btn danger hidden" data-action="room-fight" disabled>FIGHT!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE -->
+    <section id="screen-pause" class="screen modal" data-screen="pause">
+      <div class="center-card small">
+        <h2>PAUSED</h2>
+        <div class="stack">
+          <button class="btn primary" data-action="pause-resume">RESUME</button>
+          <button class="btn" data-action="pause-restart">RESTART FIGHT</button>
+          <button class="btn" data-action="menu-settings">SETTINGS &amp; KEYS</button>
+          <button class="ghost-btn" data-action="pause-quit">QUIT TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="screen-results" class="screen modal" data-screen="results">
+      <div id="results-card" class="center-card"></div>
+    </section>
+
+    <div id="toast" class="toast"></div>
+  </div>
+  <script type="module" src="pcMain.js"></script>
+</body>
+</html>

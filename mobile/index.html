@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PIXEL KOMBAT 3 — Mobile Edition</title>
+  <script>
+    // Route /mobile/ directly to the untouched original mobile production entry point,
+    // preserving query params (e.g. ?room=CODE).
+    (function () {
+      var target = '../index.html' + (window.location.search || '') + (window.location.hash || '');
+      window.location.replace(target);
+    })();
+  </script>
+  <meta http-equiv="refresh" content="0;url=../index.html">
+</head>
+<body style="background:#08060f;color:#ffd166;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0">
+  <p>Opening PIXEL KOMBAT 3 — Mobile Edition… <a href="../index.html" style="color:#4fd1ff">Tap here if not redirected</a>.</p>
+</body>
+</html>
